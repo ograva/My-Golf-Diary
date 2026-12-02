@@ -104,5 +104,6 @@ flowchart TD
 
 | Skill | Use when |
 | :--- | :--- |
+| [`golf-ux-friction-audit`](.cursor/skills/golf-ux-friction-audit/SKILL.md) | Before shipping new screens, forms, scorecards, range trackers, or diary views; auditing a directory, PR, or screen for golfer UX friction |
 | [`publish-pwa-github-pages`](.cursor/skills/publish-pwa-github-pages/SKILL.md) | Deploy the web PWA to GitHub Pages (`gh-pages`) |
 | [`publish-github-release-pwa-apk`](.cursor/skills/publish-github-release-pwa-apk/SKILL.md) | Cut a GitHub Release with the PWA zip and/or Android APK |

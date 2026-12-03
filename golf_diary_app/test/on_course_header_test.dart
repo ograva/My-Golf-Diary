@@ -34,6 +34,15 @@ class _QuietDiaryModel implements DiaryModel {
     DiaryCancel? cancel,
   }) async =>
       null;
+
+  @override
+  Future<DiaryJsonReply> generateJsonParts({
+    required List<Part> parts,
+    required String systemInstruction,
+    Schema? responseSchema,
+    DiaryCancel? cancel,
+  }) async =>
+      const DiaryJsonReply();
 }
 
 void main() {

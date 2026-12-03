@@ -25,6 +25,23 @@ abstract class DiaryModel {
     Schema? responseSchema,
     DiaryCancel? cancel,
   });
+
+  /// One JSON object from mixed parts (text plus a video part).
+  /// [DiaryJsonReply.text] is null when the model has nothing to return.
+  Future<DiaryJsonReply> generateJsonParts({
+    required List<Part> parts,
+    required String systemInstruction,
+    Schema? responseSchema,
+    DiaryCancel? cancel,
+  });
+}
+
+/// JSON text from a model call, plus the prompt token count when Vertex sent one.
+class DiaryJsonReply {
+  const DiaryJsonReply({this.text, this.promptTokens});
+
+  final String? text;
+  final int? promptTokens;
 }
 
 /// Stops an in-flight [DiaryModel.generate] call.

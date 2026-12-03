@@ -86,6 +86,15 @@ class FakeDiaryModel implements DiaryModel {
     DiaryCancel? cancel,
   }) async =>
       jsonReply;
+
+  @override
+  Future<DiaryJsonReply> generateJsonParts({
+    required List<Part> parts,
+    required String systemInstruction,
+    Schema? responseSchema,
+    DiaryCancel? cancel,
+  }) async =>
+      DiaryJsonReply(text: jsonReply);
 }
 
 void main() {

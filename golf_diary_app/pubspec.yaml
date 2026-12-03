@@ -4,7 +4,7 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: '>=3.6.0 <4.0.0'
 
 dependencies:
   flutter:
@@ -66,4 +66,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/app-icon.png
+    # Swing check guide slots. Replace the PNGs; keep the file names.
+    # assets/images/swing_check_down_the_line.png
+    # assets/images/swing_check_face_on.png
+    - assets/images/swing_check_down_the_line.png
+    - assets/images/swing_check_face_on.png
     - assets/avatars/

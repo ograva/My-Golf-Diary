@@ -40,4 +40,4 @@ As **Rory** at **Club Intramuros**, I want **to enroll, play under event rules, 
 
 ## Notes
 
-Back-office tournament ops (Gscore-class) stay out of scope. Depends on Watson Architecture for `tournament_*` tables and Firestore rules. **MGDV-7** (barefoot practice) remains roadmap-only — no stories until storage architecture lands.
+Back-office tournament ops (Gscore-class) stay out of scope. Depends on Watson Architecture for `tournament_*` tables and Firestore rules. **MGDV-7** barefoot practice is canceled. Swing check shipped as [RNGE-027](../RNGE/RNGE-027-swing-check.md).

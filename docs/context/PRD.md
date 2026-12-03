@@ -67,7 +67,7 @@ Rory, Riley, and Blake all keep one diary if they switch phones or open the PWA.
 | **MGDV-4** | Scorecard **cart** scoring view | SCOR-004 / MGDV-401 *(shipped)* |
 | **MGDV-5** | Caddy **QR** PWA pairing; per-stroke sync to golfer diary | [`MGDV-501`](../stories/MGDV/MGDV-501-caddy-pairing.md) *(v1 shipped; flight hole-score extensions in MGDV-6)* |
 | **MGDV-6** | **Philippine formats**, attestation, **flight** sync, **pilot club tournament** | §3 **MGDV-6** stories; [`MGDV-601`](../shards/MGDV/MGDV-601-scoring-formats.md) *(shipped)*; MGDV-602+ planned |
-| **MGDV-7** | Barefoot / no-glove practice tab | Roadmap only until storage architecture; no PRD stories yet |
+| **MGDV-7** | Range **Swing check** (gallery clip, one diary cue). The barefoot / no-glove tab is canceled | Shipped as [RNGE-027](../stories/RNGE/RNGE-027-swing-check.md). Not a fifth tab |
 
 **MGDV-2-001 — Onboarding & skill tier** *(shipped)*  
 As **any new golfer**, I want a **short wizard** that records my experience and **skill tier** so the app shows **simpler yardages and friendlier copy** by default.  

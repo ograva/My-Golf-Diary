@@ -7,6 +7,19 @@ service firebase.storage {
       allow write: if false;
     }
 
+    // Swing check clips. The client uploads only when inline video is over ~12 MB,
+    // then deletes the object. No public read. Deploy with:
+    //   firebase deploy --only storage
+    match /swing_checks/{uid}/{clipId} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.size <= 20 * 1024 * 1024
+        && request.resource.contentType == 'video/mp4';
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow update: if false;
+    }
+
     match /{path=**} {
       allow read, write: if false;
     }

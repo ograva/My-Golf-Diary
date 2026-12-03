@@ -9,7 +9,7 @@ import '../services/diary_model.dart';
 import '../services/golfer_profile_service.dart';
 import '../services/local_database_service.dart';
 import '../services/swing_diary_service.dart';
-import 'diary_markdown_body.dart';
+import 'swing_check_diary_body.dart';
 import 'golf_putt_loader.dart';
 import 'golfer_avatar_circle.dart';
 import 'golfer_baseline_sheet.dart';
@@ -497,8 +497,12 @@ class _SwingDiarySheetState extends State<SwingDiarySheet> {
                                           ? 'Evaluation'
                                           : 'You'),
                                       subtitle: message.role == 'model'
-                                          ? DiaryMarkdownBody(
-                                              data: message.content)
+                                          ? SwingCheckDiaryBody(
+                                              data: message.content,
+                                              breakdownKey: ValueKey(
+                                                'diary-swing-check-breakdown-${message.id}',
+                                              ),
+                                            )
                                           : Text(message.content),
                                     ),
                                   if (_optedIn) ...[
@@ -521,8 +525,7 @@ class _SwingDiarySheetState extends State<SwingDiarySheet> {
                                       ListTile(
                                         key: const ValueKey('diary-eval-draft'),
                                         title: const Text('Evaluation'),
-                                        subtitle:
-                                            DiaryMarkdownBody(data: _draft),
+                                        subtitle: SwingCheckDiaryBody(data: _draft),
                                       ),
                                     if (_baselineUpdated) ...[
                                       Text(
@@ -655,7 +658,12 @@ class _EvaluationLog extends StatelessWidget {
               title: Text(row.kind == 'periodic_summary'
                   ? 'Progress brief'
                   : 'Evaluation ${row.sessionDate ?? ''}'),
-              subtitle: DiaryMarkdownBody(data: row.content),
+              subtitle: SwingCheckDiaryBody(
+                data: row.content,
+                breakdownKey: ValueKey(
+                  'diary-swing-check-breakdown-${row.id}',
+                ),
+              ),
             ),
       ],
     );

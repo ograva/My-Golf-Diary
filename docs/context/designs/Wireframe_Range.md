@@ -3,7 +3,7 @@
 | Field | Value |
 | :--- | :--- |
 | **Widget** | `RangeDrillScreen` |
-| **Stories** | [RNGE-001](../../stories/RNGE/RNGE-001-club-shot-block.md)–[005](../../stories/RNGE/RNGE-005-session-log-compile.md) |
+| **Stories** | [RNGE-001](../../stories/RNGE/RNGE-001-club-shot-block.md)–[005](../../stories/RNGE/RNGE-005-session-log-compile.md), [RNGE-027](../../stories/RNGE/RNGE-027-swing-check.md) |
 | **Persona** | Riley — hits several clubs & drills on the mat, then sits down to jot a session note, review the compiled summary, and read Vertex AI's evaluation |
 | **Status** | Target v1.3 (aligned with as-built Range Drill Instructor + `RNGE-005` / `RNGE-004`) |
 | **AppBar title** | **Range Drill Instructor** (as built) |
@@ -19,7 +19,7 @@ Support the two distinct moments of a real range visit:
 
 ```
 ┌─────────────────────────────────────────┐
-│ [≡] Range Drill Instructor   [📖] [👤]  │  drills · diary-entry-range · avatar
+│ [≡] Range Drill Instructor [🎬][📖][👤] │  drills · range-swing-check-btn · diary · avatar
 ├─────────────────────────────────────────┤
 │ Driving range or simulator              │  VenueNameField
 │ 3:1 Tour Tempo Rhythm           [Clear] │  active drill banner (when chosen)
@@ -131,6 +131,7 @@ flowchart TD
 | :--- | :--- | :--- |
 | Shot total (tap) | `range-shot-total` | `InkWell` on "Balls hit: n / total" |
 | Drills button | `range-header-drills-btn` | `IconButton` leading |
+| Swing check | `range-swing-check-btn` | `IconButton` (`Icons.videocam_outlined`), 48×48, before the diary book. Opens the full-screen flow in §8. Not a fifth tab |
 | Swing diary button | `diary-entry-range` | `IconButton` trailing (`Icons.auto_stories_outlined`, left of the avatar). Always visible. Not in an overflow |
 | Active drill clear | `range-active-drill-clear` | `TextButton` |
 | Wrap-up card | `range-visit-wrapup-card` | `Card` |
@@ -144,3 +145,35 @@ flowchart TD
 | Compiled session card | `range-compiled-session-{sessionId}` | `Card` |
 | Standalone block tile | `range-session-{drillId}` | `Card` |
 | Empty session log | `range-session-empty` | `Text` |
+
+## 8. Swing check (`RNGE-027`)
+
+A videocam button on the Range AppBar opens a full-screen route. The four tabs stay. Save Drill and Save and evaluate stay as they are and do not call the model.
+
+The guide is two picture cards and one line, "Film one or two swings." Privacy, always visible: "This clip is processed in the cloud and not kept."
+
+Reuben drops the drawings in later. Keep these file names:
+
+- Down the line: `assets/images/swing_check_down_the_line.png`
+- Face on: `assets/images/swing_check_face_on.png`
+
+Pale placeholders occupy those paths so the build is not blocked. Replace the PNGs in place. The screen shows the file name only when the asset is missing.
+
+| Element | ValueKey | Widget |
+| :--- | :--- | :--- |
+| Privacy line | `swing-check-privacy` | `Text` |
+| Offline | `swing-check-offline` | `Text` |
+| Sign in | `swing-check-sign-in` | `ElevatedButton` |
+| Opt-in dismiss | `swing-check-opt-in-dismiss` | `OutlinedButton` |
+| Opt-in continue | `swing-check-opt-in-continue` | `ElevatedButton` |
+| Quota (3 used) | `swing-check-quota` | `Text` |
+| Down the line | `swing-check-angle-dtl` | `InkWell` |
+| Face on | `swing-check-angle-face` | `InkWell` |
+| Link today's session | `swing-check-link-session` | `FilterChip` |
+| Choose a clip | `swing-check-pick-video` | `ElevatedButton` |
+| Error | `swing-check-error` | `Text` |
+| Working status | `swing-check-status` | `Text` |
+| Cancel | `swing-check-cancel` | `OutlinedButton` |
+| Feel cue | `swing-check-feel-cue` | `Text` |
+| Full breakdown | `swing-check-breakdown` | `ExpansionTile` |
+| Done | `swing-check-done` | `ElevatedButton` |

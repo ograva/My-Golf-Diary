@@ -66,7 +66,7 @@ Simulator tier table: [Wireframe_OnCourse-Simulator.md](./Wireframe_OnCourse-Sim
 | Layout | `Stack`: map → scrims → overlay → rail → dock |
 | SIM branch | Separate scroll HUD — [Wireframe_OnCourse-Simulator.md](./Wireframe_OnCourse-Simulator.md) |
 | Record CTA | Single filled green button; spinner when `_busy` |
-| Finish / concede | Overflow actions + double-par chip; not second filled primary |
+| Finish / Gimme | Hole number opens `oncourse-hole-sheet`, where Finish Hole and Gimme live. Overflow and the double-par chip stay. They are not on the always-visible dock |
 
 ### GPS and sync states (required)
 
@@ -111,7 +111,8 @@ Simulator tier table: [Wireframe_OnCourse-Simulator.md](./Wireframe_OnCourse-Sim
 | Aim wedge | Stores aim on next `ShotRecord` (L/center/R) |
 | Record | GPS read → shot row + polyline; strokes = shot count |
 | Penalty / mulligan / concede | Same as PRD CRSE-003 |
-| Finish hole (&lt; max) | Saves the last stroke at the set position, then next hole, lie **tee**, catalog par |
+| Hole number | Opens `oncourse-hole-sheet`: hole chips, plus **Finish Hole** / **Finish Round** and **Gimme** |
+| Finish hole (&lt; max) | From that sheet (or overflow): saves the last stroke at the set position, then next hole, lie **tee**, catalog par |
 | Finish round (final hole) | Snackbar "Round saved on this device" |
 | Vector chip | Swap satellite off; keep markers + shots |
 | New shot saved | Map overlay updates without navigation |
@@ -171,7 +172,7 @@ flowchart TD
 | Stroke penalties (CRSE-046) | `oncourse-rail-penalty` (label "Pen · S{n}"), `oncourse-penalty-step-up/down`, `oncourse-track-penalty-{n}` | Penalties attach to the last recorded stroke ("Penalty · stroke n"); before the first stroke they stay on the hole. Stroke row adds "+n pen"; map dot gets a red "+n" badge. Lie list no longer has Penalty |
 | Edit stroke (CRSE-047) | `oncourse-edit-stroke-sheet`, `oncourse-edit-stroke-move`, `oncourse-edit-stroke-move-banner`, `oncourse-edit-stroke-move-cancel` (full map in [Wireframe_ShotEdit.md](./Wireframe_ShotEdit.md)) | Tap a stroke row on an open hole: bottom sheet with club, lie, aim, penalties, paced yards on the green (derived distance off it). Move on map closes the sheets, shows "Tap the new position for stroke n", moves the stroke on the next map tap, re-measures it and the stroke before, then reopens the sheet |
 | First-shot setup (CRSE-045) | `oncourse-setup-strip`, `oncourse-setup-step-ball` / `oncourse-setup-on-tee`, `oncourse-setup-step-club` / `oncourse-setup-club-chip-{id}` / `oncourse-setup-club-suggested` / `oncourse-setup-club-more`, `oncourse-setup-step-lie` / `oncourse-setup-lie-chip-{lie}`, `oncourse-setup-skip` | Non-modal strip above the dock on a hole with no strokes, once per hole per session: Ball (Manual only; the ball starts on the tee) → Club (suggested + 3 nearest + More) → Lie (Tee preselected). Record is enabled throughout and saves the defaults in 1 tap |
-| Finish / Gimme dock (CRSE-044) | `oncourse-finish-hole-dock-btn`, `oncourse-gimme-btn` | 44dp buttons on the peek row (right of "Shots this hole"), above Record; hidden in review and at double par (the double-par chip shows instead): saves the last stroke from the set club, lie and ball position (paced yards on green); Gimme marks it given. Overflow `oncourse-overflow-concede` and hole sheet `oncourse-hole-sheet-concede` are labelled Gimme and do the same; SIM `oncourse-concede-btn` too |
+| Finish / Gimme (CRSE-044) | `oncourse-hole-sheet-finish`, `oncourse-hole-sheet-concede` | Tap the hole number (`on-course-hole-label`) to open `oncourse-hole-sheet`. **Finish Hole** (or **Finish Round**) and **Gimme** sit on that sheet, where Finish originally was. They are not on the always-visible dock: the peek row is the shots link only (36dp), plus the double-par Finish chip after that prompt is dismissed. Finish saves the last stroke from the set club, lie and ball position (paced yards on green); Gimme marks it given. Hidden while reviewing a finished hole. Overflow `oncourse-overflow-finish` / `oncourse-overflow-concede` do the same; SIM keeps `oncourse-finish-hole-btn` and `oncourse-concede-btn` on its own dock |
 | Read-only finished hole (CRSE-043) | `oncourse-review-banner`, `oncourse-back-to-play-btn`, `oncourse-delete-finish-stroke` | Banner + dock button replacing Record; delete the holing stroke to reopen |
 | Permission banner | `oncourse-location-banner` | `MaterialBanner` |
 | Bootstrap banner | `oncourse-bootstrap-banner` | `MaterialBanner` |

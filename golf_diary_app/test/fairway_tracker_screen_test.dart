@@ -354,6 +354,6 @@ void main() {
     expect(hole.strokes, 3);
     expect(hole.finalScore, 3);
     expect(shots.last.isHoled, isTrue);
-    expect(shots.last.clubId, 'putter');
+    expect(shots.last.clubId, shots.first.clubId, reason: 'Finish uses the set club');
   });
 }

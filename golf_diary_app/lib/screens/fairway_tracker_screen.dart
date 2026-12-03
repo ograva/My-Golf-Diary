@@ -559,40 +559,9 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
       } else {
         final geometry = _fwyGeometry();
         final manual = _manualActive(geometry);
-        double lat;
-        double lon;
-        if (manual) {
-          final pin = _manualPin;
-          if (pin == null || _manualPinStale) return;
-          lat = pin.latitude;
-          lon = pin.longitude;
-        } else {
-          final streamFix = widget.positionForShot == null && _pinSub != null
-              ? _playerFix
-              : null;
-          final position = streamFix == null ? await _readGps() : null;
-          final liveFix =
-              streamFix ?? (_locationPermissionBlocked ? null : _playerFix);
-          if (position == null && liveFix != null) {
-            lat = liveFix.latitude;
-            lon = liveFix.longitude;
-          } else if (position == null && _lieType == 'green') {
-            lat = 0;
-            lon = 0;
-          } else if (position == null) {
-            if (mounted && !_locationPermissionBlocked) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text("Couldn't read location. Shot not saved."),
-                ),
-              );
-            }
-            return;
-          } else {
-            lat = position.latitude;
-            lon = position.longitude;
-          }
-        }
+        final at = await _strokePosition(geometry);
+        if (at == null) return;
+        final (lat, lon) = at;
         final ball = geometry.projection == null
             ? _fwyBall(geometry)
             : geometry.projection!.toLocal(lat, lon);
@@ -626,8 +595,91 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     }
   }
 
-  Future<void> _finishHole() async {
-    if (_roundId == null) return;
+  /// Where the ball is for the stroke being saved: the manual pin, else the
+  /// live fix. Green strokes may have no fix. Null means do not save; with
+  /// [orNone] a missing position is (0, 0) so the hole can still end.
+  Future<(double, double)?> _strokePosition(_FwyGeometry geometry,
+      {bool orNone = false}) async {
+    if (_manualActive(geometry)) {
+      final pin = _manualPin;
+      if (pin == null || _manualPinStale) return orNone ? (0.0, 0.0) : null;
+      return (pin.latitude, pin.longitude);
+    }
+    final streamFix =
+        widget.positionForShot == null && _pinSub != null ? _playerFix : null;
+    final position = streamFix == null ? await _readGps() : null;
+    final liveFix =
+        streamFix ?? (_locationPermissionBlocked ? null : _playerFix);
+    if (position == null && liveFix != null) {
+      return (liveFix.latitude, liveFix.longitude);
+    }
+    if (position == null && (_lieType == 'green' || orNone)) {
+      return (0.0, 0.0);
+    }
+    if (position == null) {
+      if (mounted && !_locationPermissionBlocked) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Couldn't read location. Shot not saved."),
+          ),
+        );
+      }
+      return null;
+    }
+    return (position.latitude, position.longitude);
+  }
+
+  /// Finish saves a stroke unless the hole already ended, was picked up, or
+  /// reached double par.
+  bool get _finishSavesStroke {
+    final hole = _holeScore;
+    if (hole == null || hole.conceded == 1) return false;
+    if (_par > 0 && hole.strokes + hole.penalties >= 2 * _par) return false;
+    return _shots.isEmpty || !_shots.last.endsHole;
+  }
+
+  /// The last stroke, from the club, lie and ball position the golfer set.
+  Future<FinishStroke?> _finishStroke() async {
+    final club = _selectedClub;
+    if (club == null) return null;
+    if (_simulator) return FinishStroke(clubId: club.id, lieType: _lieType);
+    final geometry = _fwyGeometry();
+    (double, double)? at;
+    try {
+      at = await _strokePosition(geometry, orNone: true);
+    } catch (_) {
+      at = (0.0, 0.0);
+    }
+    if (at == null) return null;
+    final (lat, lon) = at;
+    final coords = geometry.coords;
+    final hasFix = lat != 0 || lon != 0;
+    int? toHole;
+    if (_lieType != 'green') {
+      if (coords != null && hasFix) {
+        toHole = yardsToHole(coords, fromLat: lat, fromLon: lon);
+      } else if (geometry.standin != null && hasFix) {
+        toHole = geometry.standin!.remainingYards(_shots);
+      }
+    }
+    return FinishStroke(
+      clubId: club.id,
+      lieType: _lieType,
+      lat: lat,
+      lon: lon,
+      toHoleYards: toHole,
+      pinLat: coords?.greenLat,
+      pinLon: coords?.greenLon,
+    );
+  }
+
+  Future<void> _finishHole({HoleEnd end = HoleEnd.holed}) async {
+    if (_roundId == null || _busy) return;
+    FinishStroke? stroke;
+    if (_finishSavesStroke) {
+      stroke = await _finishStroke();
+      if (stroke == null || !mounted) return;
+    }
     final holeCount = _holeCount;
     final finishingRound = _holeNumber >= holeCount;
     final nextPar =
@@ -648,10 +700,15 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
       holeCount: holeCount,
       puttDistanceYards:
           _lieType == 'green' ? _puttDistanceYards?.toDouble() : null,
+      end: end,
+      stroke: stroke,
     );
+    if (stroke != null) _rememberClub(stroke.clubId);
     _puttDistanceYards = null;
     if (_holeNumber < holeCount) {
       setState(() {
+        _aimMode = false;
+        _aimTarget = const FwyAimTarget.pin();
         _holeNumber += 1;
         _maxHole = _holeNumber;
         _lieType = 'tee';
@@ -839,7 +896,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
                       key: const ValueKey('oncourse-hole-sheet-concede'),
                       onPressed: () =>
                           Navigator.of(sheetContext).pop(_kHoleSheetConcede),
-                      child: const Text('Concede'),
+                      child: const Text('Gimme'),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -859,7 +916,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
       ),
     );
     if (picked == _kHoleSheetConcede) {
-      await _concedeHole();
+      await _finishHole(end: HoleEnd.gimme);
     } else if (picked == _kHoleSheetFinish) {
       await _finishHole();
     } else if (picked != null && picked != _holeNumber) {
@@ -872,12 +929,6 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
 
   String get _finishLabel =>
       _holeNumber >= _holeCount ? 'Finish Round' : 'Finish Hole';
-
-  Future<void> _concedeHole() async {
-    if (_roundId == null) return;
-    await LocalDatabaseService.instance.concedeHole(_roundId!, _holeNumber);
-    await _refreshHoleState();
-  }
 
   Future<void> _openParSheet() async {
     final picked = await _openSheet<int>(
@@ -1415,11 +1466,11 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
 
   /// A hole that ends with its holing stroke is read-only until that stroke
   /// is deleted.
-  bool get _reviewOnly => _shots.isNotEmpty && _shots.last.isHoled;
+  bool get _reviewOnly => _shots.isNotEmpty && _shots.last.endsHole;
 
   /// A hole is finished once it ends holed, was picked up, or play moved on.
   bool get _holeFinished =>
-      (_shots.isNotEmpty && _shots.last.isHoled) ||
+      (_shots.isNotEmpty && _shots.last.endsHole) ||
       (_holeScore?.conceded ?? 0) == 1 ||
       _holeNumber < _maxHole;
 
@@ -1570,14 +1621,14 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     final aimNote = !_simulator && s.aimDirection != kOnCourseAimCenter
         ? ' · Aim ${s.aimDirection}'
         : '';
-    final subtitle = s.isHoled
+    final subtitle = s.endsHole
         ? finishShotLabel(s)
         : _simulator
             ? _shotSubtitle(s)
             : shotDistanceLabel(shots: _shots, shot: s, simulator: _simulator);
     VoidCallback? onTap = () => _editShot(s);
     if (_reviewOnly) {
-      onTap = s.isHoled
+      onTap = s.endsHole
           ? () {
               if (sheetContext != null) Navigator.of(sheetContext).pop();
               _confirmDeleteFinish(s);
@@ -1596,12 +1647,19 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
           ? null
           : Text(
               subtitle,
-              key: s.isHoled
+              key: s.endsHole
                   ? ValueKey('oncourse-shot-row-${s.strokeNumber}-finish')
                   : null,
+              style: s.isGimme
+                  ? TextStyle(color: Theme.of(context).colorScheme.outline)
+                  : null,
             ),
-      trailing: s.isHoled
-          ? Icon(_reviewOnly ? Icons.delete_outline : Icons.flag_outlined)
+      trailing: s.endsHole
+          ? Icon(_reviewOnly
+              ? Icons.delete_outline
+              : s.isGimme
+                  ? Icons.handshake_outlined
+                  : Icons.flag_outlined)
           : s.notes.trim().isNotEmpty
               ? const Icon(Icons.notes_outlined)
               : const Icon(Icons.edit_outlined),
@@ -1869,9 +1927,9 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
           id: 'concede',
           key: 'oncourse-overflow-concede',
           icon: Icons.handshake_outlined,
-          label: 'Concede hole',
+          label: 'Gimme',
           dividerBefore: true,
-          onSelected: _concedeHole,
+          onSelected: () => _finishHole(end: HoleEnd.gimme),
         ),
         PlayHeaderMenuAction(
           id: 'finish',
@@ -2522,7 +2580,37 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
                               avatar: const Icon(Icons.flag_outlined, size: 16),
                               label: const Text('Finish'),
                               onPressed: _finishHole,
+                            )
+                          else if (!review && !doublePar) ...[
+                            FilledButton.tonalIcon(
+                              key: const ValueKey(
+                                  'oncourse-finish-hole-dock-btn'),
+                              style: _dockEndStyle,
+                              onPressed: _busy || !recordReady
+                                  ? null
+                                  : () => _finishHole(),
+                              icon: const Icon(Icons.flag_outlined, size: 18),
+                              label: const Text('Finish'),
                             ),
+                            const SizedBox(width: 6),
+                            OutlinedButton.icon(
+                              key: const ValueKey('oncourse-gimme-btn'),
+                              style: _dockEndStyle.merge(
+                                OutlinedButton.styleFrom(
+                                  backgroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .surface
+                                      .withValues(alpha: 0.9),
+                                ),
+                              ),
+                              onPressed: _busy || !recordReady
+                                  ? null
+                                  : () => _finishHole(end: HoleEnd.gimme),
+                              icon: const Icon(Icons.handshake_outlined,
+                                  size: 18),
+                              label: const Text('Gimme'),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -2598,6 +2686,12 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
       );
     });
   }
+
+  static final _dockEndStyle = ButtonStyle(
+    minimumSize: const WidgetStatePropertyAll(Size(0, _kPeekHeight)),
+    padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  );
 
   Widget _fwyBanner({
     required String key,
@@ -2847,11 +2941,9 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
                                           'oncourse-concede-btn'),
                                       onPressed: _roundId == null || _reviewOnly
                                           ? null
-                                          : () => LocalDatabaseService.instance
-                                              .concedeHole(
-                                                  _roundId!, _holeNumber)
-                                              .then((_) => _refreshHoleState()),
-                                      child: const Text('Concede'),
+                                          : () =>
+                                              _finishHole(end: HoleEnd.gimme),
+                                      child: const Text('Gimme'),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -2859,8 +2951,9 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
                                     child: OutlinedButton(
                                       key: const ValueKey(
                                           'oncourse-finish-hole-btn'),
-                                      onPressed:
-                                          _reviewOnly ? null : _finishHole,
+                                      onPressed: _reviewOnly
+                                          ? null
+                                          : () => _finishHole(),
                                       child: Text(
                                         _holeNumber >= _holeCount
                                             ? 'Finish Round'
@@ -2924,7 +3017,7 @@ const double _kBadgeReserve = 40;
 const double _kRailInset = 20;
 const double _kRailGap = 4;
 const double _kRailToggleHeight = 36;
-const double _kPeekHeight = 36;
+const double _kPeekHeight = 44;
 
 /// Width kept for the yards readout before the hole result shortens to +/-.
 const double _kYardsReserve = 88;

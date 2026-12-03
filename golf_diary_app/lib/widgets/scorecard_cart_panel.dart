@@ -190,7 +190,7 @@ class ScorecardCartPanel extends StatelessWidget {
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(56),
               ),
-              child: const Text('Gimme / concede'),
+              child: const Text('Pickup (2× par)'),
             ),
           ),
           const SizedBox(height: 16),

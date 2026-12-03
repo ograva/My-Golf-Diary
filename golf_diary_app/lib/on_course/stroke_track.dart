@@ -95,8 +95,8 @@ StrokeTrack buildStrokeTrack({
     numbers: [for (final shot in sorted) shot.strokeNumber],
     estimated: estimated,
     segmentYards: segmentYards,
-    holedOut: last.isHoled,
-    holeOutYards: last.isHoled ? toHoleYards(last) : null,
+    holedOut: last.endsHole,
+    holeOutYards: last.endsHole ? toHoleYards(last) : null,
   );
 }
 

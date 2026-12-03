@@ -28,7 +28,7 @@ Map<String, Object?>? buildStrokeStats({
   required List<RoundScore> scores,
   GreenLookup? greenFor,
 }) {
-  if (!shots.any((s) => !s.isHoled)) return null;
+  if (!shots.any((s) => !s.endsHole)) return null;
 
   final byHole = <int, List<ShotRecord>>{};
   for (final shot in shots) {
@@ -55,8 +55,10 @@ Map<String, Object?>? buildStrokeStats({
   for (final number in holeNumbers) {
     final list = byHole[number] ?? const <ShotRecord>[];
     final score = scoreByHole[number];
+    final ended = list.any((s) => s.endsHole);
     final par = score?.par ?? 0;
-    final gimme = score?.conceded == 1;
+    final gimme =
+        score?.conceded == 1 || (list.isNotEmpty && list.last.isGimme);
     final penalties = score?.penalties ?? 0;
     final mulligans = score?.mulligans ?? 0;
     totPen += penalties;
@@ -76,7 +78,8 @@ Map<String, Object?>? buildStrokeStats({
 
     final green = greenFor?.call(number);
     bool isPutt(ShotRecord s) =>
-        s.lieType == 'green' || clubs[s.clubId]?.category == 'putter' ||
+        s.lieType == 'green' ||
+        clubs[s.clubId]?.category == 'putter' ||
         s.clubId == 'putter';
     final firstPutt = list.indexWhere(isPutt);
     final beforeGreen = firstPutt < 0 ? list.length : firstPutt;
@@ -107,8 +110,10 @@ Map<String, Object?>? buildStrokeStats({
       firstPuttYds = puttShots.first.puttDistanceYards!.round();
       firstPutts.add(firstPuttYds);
     }
-    // Every putt before the holed one missed; the holed putt was made.
+    // Every putt before the holed one missed; the holed putt was made. A
+    // given putt was never tried.
     for (final putt in puttShots) {
+      if (putt.isGimme) continue;
       final yards = putt.puttDistanceYards;
       if (yards == null || yards <= 0) continue;
       final range = puttRanges.indexWhere((r) => yards.round() <= r.max);
@@ -117,15 +122,20 @@ Map<String, Object?>? buildStrokeStats({
     }
 
     var putts = puttShots.length;
-    if (gimme && !list.any((s) => s.isHoled)) putts++;
+    if (gimme && !ended) putts++;
 
     for (var i = 0; i < list.length; i++) {
       final s = list[i];
       if (isPutt(s)) continue;
       final club = clubs[s.clubId];
       final yards = _segmentYards(list, i);
-      if (yards != null && (longest == null || yards > (longest['yds'] as int))) {
-        longest = {'club': club?.name ?? 'Club ?', 'yds': yards, 'hole': number};
+      if (yards != null &&
+          (longest == null || yards > (longest['yds'] as int))) {
+        longest = {
+          'club': club?.name ?? 'Club ?',
+          'yds': yards,
+          'hole': number
+        };
       }
       if (approach < 0 || i < approach) {
         usage[s.clubId] = (usage[s.clubId] ?? 0) + 1;
@@ -136,7 +146,7 @@ Map<String, Object?>? buildStrokeStats({
       if (yards != null) acc.distances.add(yards);
     }
 
-    final strokes = list.length + (gimme && !list.any((s) => s.isHoled) ? 1 : 0);
+    final strokes = list.length + (gimme && !ended ? 1 : 0);
     totStrokes += strokes;
     totPutts += putts;
     totToApproach += toApproach;
@@ -196,8 +206,10 @@ Map<String, Object?>? buildStrokeStats({
           'category': acc.club.category,
           'count': acc.count,
           'measured': acc.distances.length,
-          'minYds': acc.distances.isEmpty ? null : acc.distances.reduce(math.min),
-          'maxYds': acc.distances.isEmpty ? null : acc.distances.reduce(math.max),
+          'minYds':
+              acc.distances.isEmpty ? null : acc.distances.reduce(math.min),
+          'maxYds':
+              acc.distances.isEmpty ? null : acc.distances.reduce(math.max),
           'avgYds': acc.distances.isEmpty
               ? null
               : (acc.distances.reduce((a, b) => a + b) / acc.distances.length)

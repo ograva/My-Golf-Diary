@@ -145,8 +145,8 @@ void main() {
     expect(finished.conceded, 1);
     expect(finished.strokes, 3);
     expect(finished.finalScore, 4);
-    expect((await db.getShotsForHole(roundId, 1)).any((s) => s.isHoled),
-        isFalse);
+    expect(
+        (await db.getShotsForHole(roundId, 1)).any((s) => s.isHoled), isFalse);
   });
 
   test('ShotRecord.isHoled reads the holed note', () {
@@ -164,5 +164,96 @@ void main() {
         );
     expect(shot(kHoledShotNote).isHoled, isTrue);
     expect(shot('').isHoled, isFalse);
+  });
+
+  Future<void> gpsStroke(String roundId, double lat, double lon) async {
+    await db.recordFairwayHit(
+      roundId: roundId,
+      holeNumber: 1,
+      clubId: 'driver',
+      lieType: 'tee',
+      currentLat: lat,
+      currentLon: lon,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 2));
+  }
+
+  test(
+      'Finish saves the set club, lie and position and closes the stroke '
+      'before', () async {
+    final roundId = await db.startNewRound(courseName: 'Chip in', par: 4);
+    await gpsStroke(roundId, 14.5000, 121.0000);
+    await db.finishHole(
+      roundId: roundId,
+      holeNumber: 1,
+      nextPar: 4,
+      stroke: const FinishStroke(
+        clubId: 'sw',
+        lieType: 'rough',
+        lat: 14.5020,
+        lon: 121.0000,
+        toHoleYards: 18,
+        pinLat: 14.50217,
+        pinLon: 121.0000,
+      ),
+    );
+
+    final shots = await db.getShotsForHole(roundId, 1);
+    expect(shots, hasLength(2));
+    expect(shots.first.endLat, 14.5020);
+    expect(shots.first.distanceYards, greaterThan(200));
+    final last = shots.last;
+    expect(last.isHoled, isTrue);
+    expect(last.clubId, 'sw');
+    expect(last.lieType, 'rough');
+    expect(last.startLat, 14.5020);
+    expect(last.endLat, 14.50217);
+    expect(last.distanceYards, 18);
+    expect(last.puttDistanceYards, isNull);
+    expect((await db.getHoleScore(roundId, 1))!.finalScore, 2);
+  });
+
+  test('Finish on the green keeps paced yards, even with no position',
+      () async {
+    final roundId = await db.startNewRound(courseName: 'Paced', par: 4);
+    await strokes(roundId, 1, 2);
+    await db.finishHole(
+      roundId: roundId,
+      holeNumber: 1,
+      nextPar: 4,
+      puttDistanceYards: 6,
+      stroke: const FinishStroke(clubId: 'putter', lieType: 'green'),
+    );
+    final last = (await db.getShotsForHole(roundId, 1)).last;
+    expect(last.puttDistanceYards, 6);
+    expect(last.distanceYards, 0);
+    expect(last.startLat, 0);
+  });
+
+  test('Gimme is one counted stroke and does not mark the hole conceded',
+      () async {
+    final roundId = await db.startNewRound(courseName: 'Gimme', par: 4);
+    await strokes(roundId, 1, 3);
+    await db.incrementPenalties(roundId, 1, 1);
+    await db.finishHole(
+      roundId: roundId,
+      holeNumber: 1,
+      nextPar: 4,
+      end: HoleEnd.gimme,
+      puttDistanceYards: 1,
+      stroke: const FinishStroke(clubId: 'putter', lieType: 'green'),
+    );
+    final hole = (await db.getHoleScore(roundId, 1))!;
+    expect(hole.conceded, 0);
+    expect(hole.strokes, 4);
+    expect(hole.finalScore, 5);
+    final last = (await db.getShotsForHole(roundId, 1)).last;
+    expect(last.isGimme, isTrue);
+    expect(last.isHoled, isFalse);
+    expect(last.endsHole, isTrue);
+
+    // A second Finish does not add another stroke after a gimme.
+    await db.finishHole(roundId: roundId, holeNumber: 1, nextPar: 4);
+    expect((await db.getShotsForHole(roundId, 1)), hasLength(4));
   });
 }

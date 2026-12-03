@@ -1066,7 +1066,7 @@ class _HoleTile extends StatelessWidget {
     }
 
     final bottom = conceded
-        ? 'Gimme'
+        ? 'Pickup'
         : toPar == null
             ? (unplayedPar == null ? '—' : 'Par $unplayedPar')
             : _toParLabel(toPar);

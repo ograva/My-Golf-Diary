@@ -165,7 +165,7 @@ class _CaddyOnCourseScreenState extends State<CaddyOnCourseScreen> {
             OutlinedButton(
               key: const ValueKey('caddy-on-course-gimme'),
               onPressed: () => _scoreAction(CaddyEventType.concede),
-              child: const Text('Gimme'),
+              child: const Text('Pickup'),
             ),
           ],
         ),

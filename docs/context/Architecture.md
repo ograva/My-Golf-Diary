@@ -227,10 +227,12 @@ tournament_events/{eventId}/submissions/{uid} // optional attested card payload 
 `LocalDatabaseService.finishHole`:
 
 1. **`syncStrokeCountFromShots`** on the active hole.
-2. **`_recordHoledStroke`** unless: hole **conceded**; **pickup at double par** (`strokes + penalties ≥ 2 × par`); or the last shot is already **`isHoled`**. Otherwise appends one **putter / green** shot with note **`Holed`**, then syncs strokes again.
+2. **`_recordHoledStroke`** unless: hole **conceded**; **pickup at double par** (`strokes + penalties ≥ 2 × par`); or the last shot already **`endsHole`** (`Holed` or `Gimme`). Otherwise appends one shot that ends the hole, then syncs strokes again. With a **`FinishStroke`** (On Course, CRSE-044) it is the golfer's set **club, lie and ball position**; the previous stroke is closed to that position; off the green `distance_yards` = measured yards to the pin (stand-in: remaining yards), on the green `putt_distance_yards` = paced yards; `end_lat/lon` = pin. Without one (Caddy, older callers) it is a **putter / green** shot as before. **`HoleEnd.gimme`** writes note **`Gimme`** instead of `Holed`: a counted stroke that was given, not played.
 3. Recomputes **`final_score`** for non-conceded holes; advances hole or **`completeRound`** on last hole.
 
-**Concede:** `concedeHole` sets `conceded = 1`, `strokes = par × 2`, updates `final_score` — **no** holing stroke on subsequent `finishHole` (see `finish_hole_holing_stroke_test.dart`). **Known gap:** concede then manual scorecard edit vs shot-sync precedence — same class of conflict as §5.2 / caddy merge (PRD §7).
+**Gimme vs Pickup:** On Course **Gimme** is a shot-level marker (`notes = 'Gimme'`, `ShotRecord.isGimme`) and never sets `round_scores.conceded`, so scoring formats see real strokes. **Pickup** (Scorecard cart / hole editor / Caddy, labelled "Pickup", data unchanged) is `concedeHole`. Attested stroke stats count both in `gimmes`; a gimme putt is not a putt attempt in make-rate ranges.
+
+**Pickup:** `concedeHole` sets `conceded = 1`, `strokes = par × 2`, updates `final_score` — **no** holing stroke on subsequent `finishHole` (see `finish_hole_holing_stroke_test.dart`). **Known gap:** concede then manual scorecard edit vs shot-sync precedence — same class of conflict as §5.2 / caddy merge (PRD §7).
 
 ### 5.3 RNGE → club (`saveRangeDrill`)
 

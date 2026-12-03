@@ -1447,10 +1447,12 @@ class LocalDatabaseService {
     required int nextPar,
     int holeCount = 18,
     double? puttDistanceYards,
+    HoleEnd end = HoleEnd.holed,
+    FinishStroke? stroke,
   }) async {
     await syncStrokeCountFromShots(roundId, holeNumber);
     await _recordHoledStroke(roundId, holeNumber,
-        puttDistanceYards: puttDistanceYards);
+        puttDistanceYards: puttDistanceYards, end: end, stroke: stroke);
     final hole = await getHoleScore(roundId, holeNumber);
     if (hole != null && hole.conceded == 0) {
       final score =
@@ -1474,36 +1476,54 @@ class LocalDatabaseService {
     await upsertHoleScore(nextHole);
   }
 
-  /// Logs the putt that drops the ball, so Finish Hole scores strokes +
-  /// penalties + 1. Skipped once the player has picked up at double par, on a
-  /// conceded hole, or when the hole already ends with a holed stroke.
+  /// Logs the stroke that ends the hole, so Finish Hole scores strokes +
+  /// penalties + 1. Without [stroke] it is a putt from the green. Skipped once
+  /// the player has picked up at double par, on a conceded hole, or when the
+  /// hole already ends with a holed or given stroke.
   Future<void> _recordHoledStroke(String roundId, int holeNumber,
-      {double? puttDistanceYards}) async {
+      {double? puttDistanceYards,
+      HoleEnd end = HoleEnd.holed,
+      FinishStroke? stroke}) async {
     final hole = await getHoleScore(roundId, holeNumber);
     if (hole == null || hole.conceded == 1) return;
     if (hole.par > 0 && hole.strokes + hole.penalties >= 2 * hole.par) return;
     final shots = await getShotsForHole(roundId, holeNumber);
-    if (shots.isNotEmpty && shots.last.isHoled) return;
+    if (shots.isNotEmpty && shots.last.endsHole) return;
 
     final db = await database;
-    final putters = await db.query(
-      'clubs',
-      columns: ['id'],
-      where: "category = 'putter' AND deleted = 0",
-      limit: 1,
-    );
+    final lat = stroke?.lat ?? 0;
+    final lon = stroke?.lon ?? 0;
+    if (shots.isNotEmpty && (lat != 0 || lon != 0)) {
+      await _closeSegment(db, shots.last, lat, lon);
+    }
+    var clubId = stroke?.clubId;
+    if (clubId == null) {
+      final putters = await db.query(
+        'clubs',
+        columns: ['id'],
+        where: "category = 'putter' AND deleted = 0",
+        limit: 1,
+      );
+      clubId = putters.isEmpty ? 'putter' : putters.first['id'] as String;
+    }
+    final lie = stroke?.lieType ?? 'green';
+    final paced = lie == 'green' ? puttDistanceYards : null;
     final now = _nowMs();
     final shot = ShotRecord(
       id: 'holed_shot_$now',
       roundId: roundId,
       holeNumber: holeNumber,
       strokeNumber: shots.isEmpty ? 1 : shots.last.strokeNumber + 1,
-      clubId: putters.isEmpty ? 'putter' : putters.first['id'] as String,
-      lieType: 'green',
-      startLat: 0,
-      startLon: 0,
-      puttDistanceYards: puttDistanceYards,
-      notes: kHoledShotNote,
+      clubId: clubId,
+      lieType: lie,
+      startLat: lat,
+      startLon: lon,
+      endLat: stroke?.pinLat,
+      endLon: stroke?.pinLon,
+      distanceYards:
+          paced == null ? (stroke?.toHoleYards ?? 0).roundToDouble() : 0,
+      puttDistanceYards: paced,
+      notes: end == HoleEnd.gimme ? kGimmeShotNote : kHoledShotNote,
       timestamp: now,
     );
     await db.insert('shots', _newRow(shot.toMap()),
@@ -1571,26 +1591,8 @@ class LocalDatabaseService {
       final prevShot = ShotRecord.fromMap(prevShotMaps.first);
       strokeNumber = prevShot.strokeNumber + 1;
 
-      final prevHasFix = prevShot.startLat != 0 || prevShot.startLon != 0;
-      if (!simulator && hasFix && prevHasFix) {
-        final distanceMeters = Geolocator.distanceBetween(
-          prevShot.startLat,
-          prevShot.startLon,
-          currentLat,
-          currentLon,
-        );
-        final traveledYards = distanceMeters * 1.09361;
-
-        await db.update(
-          'shots',
-          _dirty({
-            'end_lat': currentLat,
-            'end_lon': currentLon,
-            'distance_yards': traveledYards.roundToDouble(),
-          }),
-          where: 'id = ?',
-          whereArgs: [prevShot.id],
-        );
+      if (!simulator && hasFix) {
+        await _closeSegment(db, prevShot, currentLat, currentLon);
       }
     }
 
@@ -1615,6 +1617,24 @@ class LocalDatabaseService {
     await db.insert('shots', _newRow(newShot.toMap()),
         conflictAlgorithm: ConflictAlgorithm.replace);
     await syncStrokeCountFromShots(roundId, holeNumber);
+  }
+
+  /// Ends [prev] where the next stroke starts, when both have a position.
+  Future<void> _closeSegment(
+      Database db, ShotRecord prev, double lat, double lon) async {
+    if (prev.startLat == 0 && prev.startLon == 0) return;
+    final meters =
+        Geolocator.distanceBetween(prev.startLat, prev.startLon, lat, lon);
+    await db.update(
+      'shots',
+      _dirty({
+        'end_lat': lat,
+        'end_lon': lon,
+        'distance_yards': (meters * 1.09361).roundToDouble(),
+      }),
+      where: 'id = ?',
+      whereArgs: [prev.id],
+    );
   }
 
   /// Caddy stroke without GPS — inserts audit shot then derives [round_scores].

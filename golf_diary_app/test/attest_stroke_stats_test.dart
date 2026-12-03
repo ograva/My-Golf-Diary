@@ -202,4 +202,50 @@ void main() {
     };
     expect(ranges, {'0-3': '1/1', '4-7': '1/1', '8-15': '0/1', '16+': '0/0'});
   });
+
+  test('a gimme stroke counts as a stroke and putt but not a made putt', () {
+    final stats = buildStrokeStats(
+      shots: [
+        _shot(1, 1, 'i7', lie: 'tee'),
+        _shot(1, 2, 'pt', lie: 'green'),
+        ShotRecord(
+          id: 'g',
+          roundId: 'r',
+          holeNumber: 1,
+          strokeNumber: 3,
+          clubId: 'pt',
+          lieType: 'green',
+          startLat: 0,
+          startLon: 0,
+          puttDistanceYards: 1,
+          notes: kGimmeShotNote,
+          timestamp: 3,
+        ),
+      ],
+      clubs: _clubs,
+      scores: [_score(1, 3, strokes: 3)],
+    )!;
+    final hole = (stats['holes'] as List).single as Map;
+    expect(hole['gimme'], true);
+    expect(hole['strokes'], 3);
+    expect(hole['putts'], 2);
+    expect((stats['totals'] as Map)['gimmes'], 1);
+    final ranges = (stats['putting'] as Map)['ranges'] as List;
+    expect((ranges.first as Map)['attempts'], 0);
+  });
+
+  test('a chip-in with a wedge from the rough is not a putt', () {
+    final stats = buildStrokeStats(
+      shots: [
+        _shot(1, 1, 'i7', lie: 'tee'),
+        _shot(1, 2, 'pw', lie: 'rough', distance: 20, notes: kHoledShotNote),
+      ],
+      clubs: _clubs,
+      scores: [_score(1, 3, strokes: 2)],
+    )!;
+    final hole = (stats['holes'] as List).single as Map;
+    expect(hole['putts'], 0);
+    expect(hole['strokes'], 2);
+    expect(hole['gimme'], false);
+  });
 }

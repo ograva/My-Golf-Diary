@@ -4,7 +4,7 @@ import '../models/golf_models.dart';
 import '../services/attest_pdf_fetch.dart';
 import 'attest_card_sheet.dart';
 
-/// Holes 1..[holeCount] with no score, strokes, or gimme.
+/// Holes 1..[holeCount] with no score, strokes, or pickup.
 /// [finishingHole] counts as scored because Finish Hole records it.
 int blankHoleCount(
   List<RoundScore> holes,

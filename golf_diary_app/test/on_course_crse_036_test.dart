@@ -254,7 +254,8 @@ void main() {
     });
   });
 
-  testWidgets('FWY 390x844: full-bleed map, top rows, right rail, Record only',
+  testWidgets(
+      'FWY 390x844: full-bleed map, top rows, right rail, Record, Finish, Gimme',
       (tester) async {
     final tee = holeCoordinates(kCourse, 1)!;
     await pumpOnCourse(tester,
@@ -307,7 +308,13 @@ void main() {
     expect(rail.bottom, lessThan(record.top));
     expect(tester.getRect(key('oncourse-shots-peek')).bottom,
         lessThanOrEqualTo(record.top));
-    expect(find.byType(FilledButton), findsOneWidget);
+    expect(find.byType(FilledButton), findsNWidgets(2),
+        reason: 'Record and Finish');
+    final finish = tester.getRect(key('oncourse-finish-hole-dock-btn'));
+    final gimme = tester.getRect(key('oncourse-gimme-btn'));
+    expect(finish.bottom, lessThanOrEqualTo(record.top));
+    expect(gimme.left, greaterThan(finish.right));
+    expect(gimme.height, greaterThanOrEqualTo(44));
     expect(key('oncourse-concede-btn'), findsNothing);
     expect(key('oncourse-finish-hole-btn'), findsNothing);
     expect(key('on-course-map-toggle'), findsNothing);
@@ -428,7 +435,7 @@ void main() {
     expect(tester.widget<Text>(key('oncourse-rail-mulligan-count')).data, '1');
   });
 
-  testWidgets('Concede and Finish live in the overflow (two taps)',
+  testWidgets('Gimme and Finish live in the overflow (two taps)',
       (tester) async {
     await pumpOnCourse(tester);
     await tester.tap(find.byKey(const Key('shell-header-overflow-btn')));
@@ -441,9 +448,10 @@ void main() {
     await settleDb(tester);
     expect(find.text('Hole 2'), findsOneWidget);
 
+    // Gimme ends the hole like Finish (CRSE-044).
     await tapOverflowItem(tester, 'oncourse-overflow-concede');
     await settleDb(tester);
-    expect(find.text('Hole 2'), findsOneWidget);
+    expect(find.text('Hole 3'), findsOneWidget);
 
     await tester.tap(key('on-course-hole-label'));
     await settleSheet(tester);
@@ -451,7 +459,7 @@ void main() {
     await tester.tap(key('oncourse-hole-sheet-finish'));
     await settleSheet(tester);
     await settleDb(tester);
-    expect(find.text('Hole 3'), findsOneWidget);
+    expect(find.text('Hole 4'), findsOneWidget);
   });
 
   testWidgets('Manual GPS: tap places the pin; Record gates on a move',

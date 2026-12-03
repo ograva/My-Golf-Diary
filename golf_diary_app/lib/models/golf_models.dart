@@ -82,6 +82,35 @@ class Club {
 /// Note on the stroke Finish Hole adds for the ball going into the hole.
 const kHoledShotNote = 'Holed';
 
+/// Note on a conceded last stroke: counted, but not played out.
+const kGimmeShotNote = 'Gimme';
+
+/// How the last stroke of a hole ended.
+enum HoleEnd { holed, gimme }
+
+/// The stroke Finish / Gimme saves, played from where the golfer set it.
+class FinishStroke {
+  const FinishStroke({
+    required this.clubId,
+    required this.lieType,
+    this.lat = 0,
+    this.lon = 0,
+    this.toHoleYards,
+    this.pinLat,
+    this.pinLon,
+  });
+
+  final String clubId;
+  final String lieType;
+  final double lat;
+  final double lon;
+
+  /// Measured yards from the ball to the pin, used off the green.
+  final int? toHoleYards;
+  final double? pinLat;
+  final double? pinLon;
+}
+
 class ShotRecord {
   final String id;
   final String roundId;
@@ -96,9 +125,11 @@ class ShotRecord {
   final double distanceYards;
   final double? simCarryYards;
   final double? simDistanceToHoleYards;
+
   /// Paced distance to the hole in yards, entered on the Green lie.
   final double? puttDistanceYards;
   final String notes;
+
   /// `left`, `center`, or `right` when captured on a mapped Course hole.
   final String aimDirection;
   final int timestamp;
@@ -126,6 +157,11 @@ class ShotRecord {
   });
 
   bool get isHoled => notes == kHoledShotNote;
+
+  bool get isGimme => notes == kGimmeShotNote;
+
+  /// The last stroke of a hole: holed or given.
+  bool get endsHole => isHoled || isGimme;
 
   Map<String, dynamic> toMap() {
     return {

@@ -63,13 +63,17 @@ String shotDistanceLabel({
 int? toHoleYards(ShotRecord shot) {
   final paced = shot.puttDistanceYards;
   if (paced != null && paced > 0) return paced.round();
-  if (shot.isHoled && shot.distanceYards > 0) return shot.distanceYards.round();
+  if (shot.endsHole && shot.distanceYards > 0) {
+    return shot.distanceYards.round();
+  }
   return null;
 }
 
-/// Stroke list subtitle for the stroke that went in, e.g. "8 yds · Holed".
+/// Stroke list subtitle for the stroke that ends the hole, e.g.
+/// "8 yds · Holed" or "1 yd · Gimme".
 String finishShotLabel(ShotRecord shot) {
+  final note = shot.isGimme ? kGimmeShotNote : kHoledShotNote;
   final yards = toHoleYards(shot);
-  if (yards == null) return kHoledShotNote;
-  return '${yards == 1 ? '1 yd' : '$yards yds'} · $kHoledShotNote';
+  if (yards == null) return note;
+  return '${yards == 1 ? '1 yd' : '$yards yds'} · $note';
 }

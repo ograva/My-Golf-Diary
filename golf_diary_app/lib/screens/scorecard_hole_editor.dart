@@ -263,7 +263,7 @@ class _HoleEditorSheetState extends State<_HoleEditorSheet> {
             SwitchListTile(
               key: const ValueKey('hole-editor-concede-switch'),
               contentPadding: EdgeInsets.zero,
-              title: const Text('Concede / gimme (2× par)'),
+              title: const Text('Pickup (2× par)'),
               value: _conceded,
               onChanged: (v) {
                 setState(() {

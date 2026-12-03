@@ -111,7 +111,7 @@ Simulator tier table: [Wireframe_OnCourse-Simulator.md](./Wireframe_OnCourse-Sim
 | Aim wedge | Stores aim on next `ShotRecord` (L/center/R) |
 | Record | GPS read → shot row + polyline; strokes = shot count |
 | Penalty / mulligan / concede | Same as PRD CRSE-003 |
-| Finish hole (&lt; max) | Next hole, lie **tee**, catalog par |
+| Finish hole (&lt; max) | Saves the last stroke at the set position, then next hole, lie **tee**, catalog par |
 | Finish round (final hole) | Snackbar "Round saved on this device" |
 | Vector chip | Swap satellite off; keep markers + shots |
 | New shot saved | Map overlay updates without navigation |
@@ -168,6 +168,7 @@ flowchart TD
 | Shot row | `oncourse-shot-row-{strokeNumber}` | `ListTile` |
 | Holing row subtitle (CRSE-043) | `oncourse-shot-row-{n}-finish` | "8 yds · Holed" |
 | Stroke track (CRSE-043) | `oncourse-track-stroke-{n}` | Numbered dot per stroke; holed track ends at the flag |
+| Finish / Gimme dock (CRSE-044) | `oncourse-finish-hole-dock-btn`, `oncourse-gimme-btn` | 44dp buttons on the peek row (right of "Shots this hole"), above Record; hidden in review and at double par (the double-par chip shows instead): saves the last stroke from the set club, lie and ball position (paced yards on green); Gimme marks it given. Overflow `oncourse-overflow-concede` and hole sheet `oncourse-hole-sheet-concede` are labelled Gimme and do the same; SIM `oncourse-concede-btn` too |
 | Read-only finished hole (CRSE-043) | `oncourse-review-banner`, `oncourse-back-to-play-btn`, `oncourse-delete-finish-stroke` | Banner + dock button replacing Record; delete the holing stroke to reopen |
 | Permission banner | `oncourse-location-banner` | `MaterialBanner` |
 | Bootstrap banner | `oncourse-bootstrap-banner` | `MaterialBanner` |

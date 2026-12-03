@@ -2722,37 +2722,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
                               avatar: const Icon(Icons.flag_outlined, size: 16),
                               label: const Text('Finish'),
                               onPressed: _finishHole,
-                            )
-                          else if (!review && !doublePar) ...[
-                            FilledButton.tonalIcon(
-                              key: const ValueKey(
-                                  'oncourse-finish-hole-dock-btn'),
-                              style: _dockEndStyle,
-                              onPressed: _busy || !recordReady
-                                  ? null
-                                  : () => _finishHole(),
-                              icon: const Icon(Icons.flag_outlined, size: 18),
-                              label: const Text('Finish'),
                             ),
-                            const SizedBox(width: 6),
-                            OutlinedButton.icon(
-                              key: const ValueKey('oncourse-gimme-btn'),
-                              style: _dockEndStyle.merge(
-                                OutlinedButton.styleFrom(
-                                  backgroundColor: Theme.of(context)
-                                      .colorScheme
-                                      .surface
-                                      .withValues(alpha: 0.9),
-                                ),
-                              ),
-                              onPressed: _busy || !recordReady
-                                  ? null
-                                  : () => _finishHole(end: HoleEnd.gimme),
-                              icon: const Icon(Icons.handshake_outlined,
-                                  size: 18),
-                              label: const Text('Gimme'),
-                            ),
-                          ],
                         ],
                       ),
                     ),
@@ -2934,12 +2904,6 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
       ),
     );
   }
-
-  static final _dockEndStyle = ButtonStyle(
-    minimumSize: const WidgetStatePropertyAll(Size(0, _kPeekHeight)),
-    padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-  );
 
   Widget _fwyBanner({
     required String key,
@@ -3260,7 +3224,7 @@ const double _kBadgeReserve = 40;
 const double _kRailInset = 20;
 const double _kRailGap = 4;
 const double _kRailToggleHeight = 36;
-const double _kPeekHeight = 44;
+const double _kPeekHeight = 36;
 
 /// Width kept for the yards readout before the hole result shortens to +/-.
 const double _kYardsReserve = 88;

@@ -47,8 +47,8 @@ void main() {
   }
 
   testWidgets(
-      'dock Finish saves the stroke from the ball with its yards to the '
-      'pin; Gimme ends the next hole without a pickup', (tester) async {
+      'hole-number Finish saves the stroke from the ball with its yards to '
+      'the pin; Gimme ends the next hole without a pickup', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -77,8 +77,14 @@ void main() {
     final lat = h1.teeLat + (h1.greenLat - h1.teeLat) * 0.9;
     final lon = h1.teeLon + (h1.greenLon - h1.teeLon) * 0.9;
     fix = fixAt(lat, lon);
-    expect(key('oncourse-gimme-btn'), findsOneWidget);
-    await tester.tap(key('oncourse-finish-hole-dock-btn'));
+    expect(key('oncourse-finish-hole-dock-btn'), findsNothing);
+    expect(key('oncourse-gimme-btn'), findsNothing);
+    await tester.tap(find.byKey(const Key('on-course-hole-label')));
+    await settleSheet(tester);
+    expect(key('oncourse-hole-sheet-finish'), findsOneWidget);
+    expect(key('oncourse-hole-sheet-concede'), findsOneWidget);
+    await tester.tap(key('oncourse-hole-sheet-finish'));
+    await settleSheet(tester);
     await idle(tester, 600);
     expect(find.text('Hole 2'), findsOneWidget);
 
@@ -97,7 +103,10 @@ void main() {
         yardsToHole(h1, fromLat: lat, fromLon: lon).toDouble());
 
     fix = fixAt(h2.teeLat, h2.teeLon);
-    await tester.tap(key('oncourse-gimme-btn'));
+    await tester.tap(find.byKey(const Key('on-course-hole-label')));
+    await settleSheet(tester);
+    await tester.tap(key('oncourse-hole-sheet-concede'));
+    await settleSheet(tester);
     await idle(tester, 600);
     expect(find.text('Hole 3'), findsOneWidget);
     final hole2 = (await tester.runAsync(() => db.getHoleScore(roundId, 2)))!;

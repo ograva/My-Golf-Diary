@@ -17,7 +17,7 @@ Finish and Gimme are end-of-hole variants of Record. The golfer sets club, lie a
 
 ## Acceptance Criteria
 
-- [x] FWY dock: `oncourse-finish-hole-dock-btn` and `oncourse-gimme-btn` (44dp) on the peek row above Record, so the 360×640 rail budget holds (peek row 36 → 44dp); hidden at double par where the double-par chip remains; disabled when Record is (manual pin not placed). Overflow and hole-sheet Concede entries are labelled Gimme and call the same path; SIM `oncourse-concede-btn` reads Gimme.
+- [x] FWY: Finish and Gimme appear only when the hole number is pressed (`oncourse-hole-sheet-finish`, `oncourse-hole-sheet-concede`), where Finish originally was. They are not on the always-visible dock; the peek row stays 36dp (shots only, plus the double-par Finish chip after that prompt is dismissed). Overflow Gimme/Finish call the same path; SIM `oncourse-concede-btn` reads Gimme.
 - [x] The stroke uses the selected club and lie; position as Record (manual pin, live fix). Unlike Record, Finish never blocks on a missing fix: it saves the stroke without a position so the hole can always end. The previous stroke is closed to that position.
 - [x] Off the green the stroke stores measured yards to the pin (stand-in: remaining yards); on the green, paced yards.
 - [x] Gimme: `notes = 'Gimme'`, `round_scores.conceded` stays 0, gross = strokes + penalties. Stroke list shows "1 yd · Gimme" in a muted colour with a handshake icon; the header does not mention it. The hole is read-only after a gimme (`endsHole`).
@@ -29,4 +29,4 @@ Finish and Gimme are end-of-hole variants of Record. The golfer sets club, lie a
 
 - [x] `test/finish_hole_holing_stroke_test.dart` — position / club / lie / to-pin yards, closed prior stroke, paced green finish, Gimme not conceded and final.
 - [x] `test/attest_stroke_stats_test.dart` — gimme stroke stats; chip-in not a putt.
-- [x] `test/on_course_finish_gimme_test.dart` — dock Finish from a GPS fix; Gimme ends the next hole; the stroke list labels it.
+- [x] `test/on_course_finish_gimme_test.dart` — hole-number Finish from a GPS fix; Gimme ends the next hole; the stroke list labels it. Dock buttons are absent.

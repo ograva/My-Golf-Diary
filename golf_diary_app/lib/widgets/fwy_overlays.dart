@@ -48,7 +48,9 @@ class FwyRailTile extends StatelessWidget {
   final String? value;
   final IconData? icon;
   final bool selected;
-  final VoidCallback onTap;
+
+  /// Null disables the tile (read-only finished hole).
+  final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final String? tooltip;
   final Key? valueKey;
@@ -56,7 +58,9 @@ class FwyRailTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final fg = selected ? Colors.white : scheme.onSurface;
+    final fg = selected
+        ? Colors.white
+        : scheme.onSurface.withValues(alpha: onTap == null ? 0.38 : 1);
     return Tooltip(
       message: tooltip ?? label,
       child: Material(
@@ -150,13 +154,11 @@ Future<void> showFwyCounterPopover({
   required Future<int> Function(int delta) onStep,
 }) async {
   final box = anchor.findRenderObject() as RenderBox?;
-  final overlay =
-      Overlay.of(anchor).context.findRenderObject() as RenderBox?;
+  final overlay = Overlay.of(anchor).context.findRenderObject() as RenderBox?;
   if (box == null || overlay == null) return;
   final topLeft = box.localToGlobal(Offset.zero, ancestor: overlay);
   final onRight = topLeft.dx + box.size.width / 2 > overlay.size.width / 2;
-  final edgeX =
-      onRight ? topLeft.dx - 8 : topLeft.dx + box.size.width + 8;
+  final edgeX = onRight ? topLeft.dx - 8 : topLeft.dx + box.size.width + 8;
   final rect = Rect.fromLTWH(edgeX, topLeft.dy, 0, box.size.height);
   await showMenu<void>(
     context: anchor,

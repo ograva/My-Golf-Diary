@@ -57,3 +57,19 @@ String shotDistanceLabel({
   }
   return 'Distance pending';
 }
+
+/// Distance to the pin saved on a stroke: paced yards on the green, else the
+/// measured yards of a stroke that went in.
+int? toHoleYards(ShotRecord shot) {
+  final paced = shot.puttDistanceYards;
+  if (paced != null && paced > 0) return paced.round();
+  if (shot.isHoled && shot.distanceYards > 0) return shot.distanceYards.round();
+  return null;
+}
+
+/// Stroke list subtitle for the stroke that went in, e.g. "8 yds · Holed".
+String finishShotLabel(ShotRecord shot) {
+  final yards = toHoleYards(shot);
+  if (yards == null) return kHoledShotNote;
+  return '${yards == 1 ? '1 yd' : '$yards yds'} · $kHoledShotNote';
+}

@@ -166,6 +166,9 @@ flowchart TD
 | Penalty / mulligan / concede / finish | `oncourse-penalty-1-btn` … `oncourse-finish-hole-btn` | `OutlinedButton` |
 | Holed | `oncourse-holed-btn` | `TextButton` |
 | Shot row | `oncourse-shot-row-{strokeNumber}` | `ListTile` |
+| Holing row subtitle (CRSE-043) | `oncourse-shot-row-{n}-finish` | "8 yds · Holed" |
+| Stroke track (CRSE-043) | `oncourse-track-stroke-{n}` | Numbered dot per stroke; holed track ends at the flag |
+| Read-only finished hole (CRSE-043) | `oncourse-review-banner`, `oncourse-back-to-play-btn`, `oncourse-delete-finish-stroke` | Banner + dock button replacing Record; delete the holing stroke to reopen |
 | Permission banner | `oncourse-location-banner` | `MaterialBanner` |
 | Bootstrap banner | `oncourse-bootstrap-banner` | `MaterialBanner` |
 

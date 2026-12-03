@@ -15,6 +15,7 @@ import '../on_course/hole_projection.dart';
 import '../on_course/on_course_aim.dart';
 import '../on_course/on_course_hud_gating.dart';
 import '../on_course/on_course_shot_segment.dart';
+import '../on_course/stroke_track.dart';
 import '../models/golf_models.dart';
 import '../services/diary_model.dart';
 import '../services/hole_map_pack_source.dart';
@@ -373,6 +374,43 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
       if (club.id == clubId) return club.name;
     }
     return clubId;
+  }
+
+  /// Deleting the holing stroke reopens a finished hole for editing.
+  Future<void> _confirmDeleteFinish(ShotRecord shot) async {
+    final roundId = _roundId;
+    if (roundId == null) return;
+    final db = LocalDatabaseService.instance;
+    if (await db.isRoundCompleted(roundId)) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Round finished. Unlock it in Scorecard to edit.'),
+      ));
+      return;
+    }
+    if (!mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Delete stroke ${shot.strokeNumber}?'),
+        content: Text('Hole $_holeNumber reopens so you can add or change '
+            'strokes, then finish it again.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey('oncourse-delete-finish-stroke'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete and reopen'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await db.deleteShot(shot);
+    await _refreshHoleState();
   }
 
   Future<void> _editShot(ShotRecord shot) async {
@@ -787,7 +825,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
                   ),
               ],
             ),
-            if (!_simulator) ...[
+            if (!_simulator && !_reviewOnly) ...[
               const SizedBox(height: 16),
               Row(
                 children: [
@@ -954,7 +992,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     required String key,
     required String label,
     required String value,
-    required VoidCallback onPressed,
+    required VoidCallback? onPressed,
     String? tooltip,
   }) {
     final theme = Theme.of(context);
@@ -1002,7 +1040,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     required int count,
     required Future<void> Function(int delta) onStep,
   }) {
-    final enabled = _roundId != null;
+    final enabled = _roundId != null && !_reviewOnly;
     return Row(
       children: [
         Expanded(
@@ -1370,6 +1408,10 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     ];
   }
 
+  /// A hole that ends with its holing stroke is read-only until that stroke
+  /// is deleted.
+  bool get _reviewOnly => _shots.isNotEmpty && _shots.last.isHoled;
+
   /// A hole is finished once it ends holed, was picked up, or play moved on.
   bool get _holeFinished =>
       (_shots.isNotEmpty && _shots.last.isHoled) ||
@@ -1484,7 +1526,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
                   tooltip: 'Change par',
                   visualDensity: VisualDensity.compact,
                   label: Text('Par $_par'),
-                  onPressed: _openParSheet,
+                  onPressed: _reviewOnly ? null : _openParSheet,
                 ),
                 if (scoreChip != null) ...[
                   const SizedBox(width: 8),
@@ -1498,26 +1540,42 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     );
   }
 
-  Widget _shotTile(ShotRecord s) {
+  Widget _shotTile(ShotRecord s, {BuildContext? sheetContext}) {
     final aimNote = !_simulator && s.aimDirection != kOnCourseAimCenter
         ? ' · Aim ${s.aimDirection}'
         : '';
     final subtitle = s.isHoled
-        ? kHoledShotNote
+        ? finishShotLabel(s)
         : _simulator
             ? _shotSubtitle(s)
             : shotDistanceLabel(shots: _shots, shot: s, simulator: _simulator);
+    VoidCallback? onTap = () => _editShot(s);
+    if (_reviewOnly) {
+      onTap = s.isHoled
+          ? () {
+              if (sheetContext != null) Navigator.of(sheetContext).pop();
+              _confirmDeleteFinish(s);
+            }
+          : null;
+    }
     return ListTile(
       key: ValueKey('oncourse-shot-row-${s.strokeNumber}'),
       dense: true,
       contentPadding: EdgeInsets.zero,
-      onTap: () => _editShot(s),
+      onTap: onTap,
       title: Text(
         'Stroke ${s.strokeNumber} · ${s.lieType} · ${_clubName(s.clubId)}$aimNote',
       ),
-      subtitle: subtitle.isEmpty ? null : Text(subtitle),
+      subtitle: subtitle.isEmpty
+          ? null
+          : Text(
+              subtitle,
+              key: s.isHoled
+                  ? ValueKey('oncourse-shot-row-${s.strokeNumber}-finish')
+                  : null,
+            ),
       trailing: s.isHoled
-          ? const Icon(Icons.flag_outlined)
+          ? Icon(_reviewOnly ? Icons.delete_outline : Icons.flag_outlined)
           : s.notes.trim().isNotEmpty
               ? const Icon(Icons.notes_outlined)
               : const Icon(Icons.edit_outlined),
@@ -1761,7 +1819,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
                 padding: EdgeInsets.symmetric(vertical: 16),
                 child: Text('No shots yet on this hole.'),
               ),
-            ..._shots.map(_shotTile),
+            ..._shots.map((s) => _shotTile(s, sheetContext: sheetContext)),
           ],
         ),
       ),
@@ -1780,21 +1838,23 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
 
   List<PlayHeaderMenuAction> _fwyOverflowActions() {
     return [
-      PlayHeaderMenuAction(
-        id: 'concede',
-        key: 'oncourse-overflow-concede',
-        icon: Icons.handshake_outlined,
-        label: 'Concede hole',
-        dividerBefore: true,
-        onSelected: _concedeHole,
-      ),
-      PlayHeaderMenuAction(
-        id: 'finish',
-        key: 'oncourse-overflow-finish',
-        icon: Icons.flag_outlined,
-        label: _finishLabel,
-        onSelected: _finishHole,
-      ),
+      if (!_reviewOnly) ...[
+        PlayHeaderMenuAction(
+          id: 'concede',
+          key: 'oncourse-overflow-concede',
+          icon: Icons.handshake_outlined,
+          label: 'Concede hole',
+          dividerBefore: true,
+          onSelected: _concedeHole,
+        ),
+        PlayHeaderMenuAction(
+          id: 'finish',
+          key: 'oncourse-overflow-finish',
+          icon: Icons.flag_outlined,
+          label: _finishLabel,
+          onSelected: _finishHole,
+        ),
+      ],
       PlayHeaderMenuAction(
         id: 'gps',
         key: 'oncourse-overflow-gps',
@@ -1859,6 +1919,8 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
         yards = Text('Reading location…', style: text);
       }
     }
+
+    if (_reviewOnly) yards = null;
 
     final gpsBadge = InkWell(
       key: const ValueKey('oncourse-gps-badge'),
@@ -2000,7 +2062,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
                   visualDensity: VisualDensity.compact,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   label: Text('Par $_par'),
-                  onPressed: _openParSheet,
+                  onPressed: _reviewOnly ? null : _openParSheet,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -2069,7 +2131,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
           label: 'Club',
           value: club?.name ?? 'Club',
           tooltip: 'Choose club',
-          onTap: _openClubSheet,
+          onTap: _reviewOnly ? null : _openClubSheet,
         ),
         gap,
         FwyRailTile(
@@ -2078,7 +2140,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
           label: 'Lie',
           value: _lieLabel(_lieType),
           tooltip: 'Choose lie',
-          onTap: _openLieSheet,
+          onTap: _reviewOnly ? null : _openLieSheet,
         ),
         gap,
         FwyRailTile(
@@ -2088,8 +2150,8 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
           value: aimValue,
           selected: _aimMode,
           tooltip: 'Aim (long press resets to the pin)',
-          onTap: _toggleAimMode,
-          onLongPress: _resetAim,
+          onTap: _reviewOnly ? null : _toggleAimMode,
+          onLongPress: _reviewOnly ? null : _resetAim,
         ),
         gap,
         Builder(
@@ -2101,16 +2163,18 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
             value: '$penalties',
             valueKey: const ValueKey('oncourse-rail-penalty-count'),
             tooltip: 'Penalties',
-            onTap: () => showFwyCounterPopover(
-              anchor: anchor,
-              label: 'Penalty',
-              keyPrefix: 'oncourse-penalty',
-              initial: penalties,
-              onStep: (delta) => _stepCounter(
-                  LocalDatabaseService.instance.incrementPenalties,
-                  delta,
-                  () => _holeScore?.penalties ?? 0),
-            ),
+            onTap: _reviewOnly
+                ? null
+                : () => showFwyCounterPopover(
+                      anchor: anchor,
+                      label: 'Penalty',
+                      keyPrefix: 'oncourse-penalty',
+                      initial: penalties,
+                      onStep: (delta) => _stepCounter(
+                          LocalDatabaseService.instance.incrementPenalties,
+                          delta,
+                          () => _holeScore?.penalties ?? 0),
+                    ),
           ),
         ),
         gap,
@@ -2123,17 +2187,19 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
             value: '$mulligans',
             valueKey: const ValueKey('oncourse-rail-mulligan-count'),
             tooltip: 'Mulligans',
-            onTap: () => showFwyCounterPopover(
-              anchor: anchor,
-              label: 'Mulligan',
-              keyPrefix: 'oncourse-mulligan',
-              initial: mulligans,
-              onStep: (delta) => _stepCounter(
-                  (roundId, hole, d) => LocalDatabaseService.instance
-                      .incrementMulligans(roundId, hole, d),
-                  delta,
-                  () => _holeScore?.mulligans ?? 0),
-            ),
+            onTap: _reviewOnly
+                ? null
+                : () => showFwyCounterPopover(
+                      anchor: anchor,
+                      label: 'Mulligan',
+                      keyPrefix: 'oncourse-mulligan',
+                      initial: mulligans,
+                      onStep: (delta) => _stepCounter(
+                          (roundId, hole, d) => LocalDatabaseService.instance
+                              .incrementMulligans(roundId, hole, d),
+                          delta,
+                          () => _holeScore?.mulligans ?? 0),
+                    ),
           ),
         ),
         gap,
@@ -2157,7 +2223,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     final g = _fwyGeometry();
     final manual = _manualActive(g);
     final ball = _fwyBall(g);
-    final strokesLocal = _fwyStrokes(g);
+    final review = _reviewOnly;
     final ringFaint = (g.green - ball).distance <= _ringMeters;
     final markers = _fwyMarkers(g);
     final arcFocus = carryArcFocus(
@@ -2167,20 +2233,24 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
       golferAim: _aimTarget.explicit ? _aimTarget.local : null,
       markers: [for (final m in markers) m.local],
     );
-    final segmentYards = <int?>[
-      for (var i = 1; i < _shots.length; i++)
-        g.standin != null
-            ? (_shots[i - 1].distanceYards > 0
-                ? _shots[i - 1].distanceYards.round()
-                : null)
-            : segmentYardsEndingAt(_shots, _shots[i]),
-    ];
-    final playerFix = manual ? null : _playerFix;
+    final track = buildStrokeTrack(
+      shots: _shots,
+      green: g.green,
+      standin: g.standin,
+      toLocal: g.projection?.toLocal,
+    );
+    // The live position only belongs on the hole being played.
+    final playerFix =
+        manual || review || _holeNumber < _maxHole ? null : _playerFix;
     final scene = FwyHoleScene(
       tee: g.tee,
       green: g.green,
-      strokes: strokesLocal,
-      segmentYards: segmentYards,
+      strokes: track.points,
+      strokeNumbers: track.numbers,
+      strokeEstimated: track.estimated,
+      segmentYards: track.segmentYards,
+      holedOut: track.holedOut,
+      holeOutYards: track.holeOutYards,
       player: playerFix == null || g.projection == null
           ? null
           : g.projection!.toLocal(playerFix.latitude, playerFix.longitude),
@@ -2190,12 +2260,12 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
       aimRingMeters: _aimMode ? _ringMeters : null,
       aimRingFaint: ringFaint,
       aimArcFocus: _aimMode ? arcFocus : null,
-      manualPin: manual && _manualPin != null
+      manualPin: manual && !review && _manualPin != null
           ? g.projection!.toLocal(_manualPin!.latitude, _manualPin!.longitude)
           : null,
       manualPinStale: _manualPinStale,
     );
-    final doublePar = strokes + penalties >= 2 * _par && _par > 0;
+    final doublePar = !review && strokes + penalties >= 2 * _par && _par > 0;
     final recordReady = !manual || (_manualPin != null && !_manualPinStale);
 
     return LayoutBuilder(builder: (context, constraints) {
@@ -2247,7 +2317,13 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
               ),
             ],
           ),
-        if (_locationPermissionBlocked && !manual)
+        if (review)
+          _fwyBanner(
+            key: 'oncourse-review-banner',
+            icon: Icons.lock_outline,
+            text: 'Hole $_holeNumber finished · read-only',
+          ),
+        if (_locationPermissionBlocked && !manual && !review)
           _fwyBanner(
             key: 'oncourse-location-banner',
             icon: Icons.location_off_outlined,
@@ -2296,7 +2372,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
         free: clearInsets
             .deflateRect(Offset.zero & Size(constraints.maxWidth, height)),
       ).toScreen(g.tee);
-      final manualHint = manual && !recordReady && !_aimMode
+      final manualHint = manual && !recordReady && !_aimMode && !review
           ? _fwyBanner(
               key: 'oncourse-manual-hint',
               icon: Icons.pan_tool_alt_outlined,
@@ -2314,7 +2390,8 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
               scene: scene,
               pack: _pack,
               clearInsets: clearInsets,
-              onTapLocal: (local, ppm) => _onMapTap(g, local, ppm),
+              onTapLocal:
+                  review ? null : (local, ppm) => _onMapTap(g, local, ppm),
             ),
           ),
           Positioned(
@@ -2423,37 +2500,57 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
                         ],
                       ),
                     ),
-                    if (_lieType == 'green') ...[
+                    if (_lieType == 'green' && !review) ...[
                       const SizedBox(height: 4),
                       _puttDistancePicker(),
                     ],
                     const SizedBox(height: 4),
-                    SizedBox(
-                      height: _kRecordHeight,
-                      child: FilledButton(
-                        key: const ValueKey('oncourse-record-shot-btn'),
-                        onPressed: _busy || !recordReady ? null : _recordShot,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.green,
+                    if (review)
+                      SizedBox(
+                        height: _kRecordHeight,
+                        child: FilledButton.tonal(
+                          key: const ValueKey('oncourse-back-to-play-btn'),
+                          onPressed: _holeNumber < _maxHole
+                              ? () => _stepHole(_maxHole - _holeNumber)
+                              : null,
+                          child: Text(
+                            _holeNumber < _maxHole
+                                ? 'Back to hole $_maxHole'
+                                : 'Hole finished',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
-                        child: _busy
-                            ? const SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: CircularProgressIndicator(
-                                  color: Colors.white,
-                                  strokeWidth: 2,
+                      )
+                    else
+                      SizedBox(
+                        height: _kRecordHeight,
+                        child: FilledButton(
+                          key: const ValueKey('oncourse-record-shot-btn'),
+                          onPressed: _busy || !recordReady ? null : _recordShot,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.green,
+                          ),
+                          child: _busy
+                              ? const SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text(
+                                  'Record shot at ball',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
-                              )
-                            : const Text(
-                                'Record shot at ball',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -2614,7 +2711,9 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
                                                   value: _selectedClub?.name ??
                                                       'Club',
                                                   tooltip: 'Choose club',
-                                                  onPressed: _openClubSheet,
+                                                  onPressed: _reviewOnly
+                                                      ? null
+                                                      : _openClubSheet,
                                                 ),
                                               ),
                                               const SizedBox(width: 8),
@@ -2624,7 +2723,9 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
                                                   label: 'Lie',
                                                   value: _lieLabel(_lieType),
                                                   tooltip: 'Choose lie',
-                                                  onPressed: _openLieSheet,
+                                                  onPressed: _reviewOnly
+                                                      ? null
+                                                      : _openLieSheet,
                                                 ),
                                               ),
                                             ],
@@ -2683,7 +2784,8 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
                               width: double.infinity,
                               child: FilledButton(
                                 key: const ValueKey('oncourse-record-shot-btn'),
-                                onPressed: _busy ? null : _recordShot,
+                                onPressed:
+                                    _busy || _reviewOnly ? null : _recordShot,
                                 style: FilledButton.styleFrom(
                                   backgroundColor: AppColors.green,
                                 ),
@@ -2717,7 +2819,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
                                     child: OutlinedButton(
                                       key: const ValueKey(
                                           'oncourse-concede-btn'),
-                                      onPressed: _roundId == null
+                                      onPressed: _roundId == null || _reviewOnly
                                           ? null
                                           : () => LocalDatabaseService.instance
                                               .concedeHole(
@@ -2731,7 +2833,8 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
                                     child: OutlinedButton(
                                       key: const ValueKey(
                                           'oncourse-finish-hole-btn'),
-                                      onPressed: _finishHole,
+                                      onPressed:
+                                          _reviewOnly ? null : _finishHole,
                                       child: Text(
                                         _holeNumber >= _holeCount
                                             ? 'Finish Round'

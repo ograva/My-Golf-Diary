@@ -22,7 +22,11 @@ class FwyHoleScene {
     required this.tee,
     required this.green,
     this.strokes = const [],
+    this.strokeNumbers = const [],
+    this.strokeEstimated = const [],
     this.segmentYards = const [],
+    this.holedOut = false,
+    this.holeOutYards,
     this.player,
     this.markers = const [],
     this.ball,
@@ -40,6 +44,18 @@ class FwyHoleScene {
   /// Ball position at the start of each recorded stroke, stroke 1 first.
   final List<Offset> strokes;
 
+  /// Stroke number drawn on each of [strokes]; defaults to 1, 2, 3 …
+  final List<int> strokeNumbers;
+
+  /// True for strokes without a recorded position (drawn faint).
+  final List<bool> strokeEstimated;
+
+  /// The last stroke went in, so the track ends at the pin.
+  final bool holedOut;
+
+  /// Yards of the holing stroke, drawn on its segment.
+  final int? holeOutYards;
+
   /// Yards for the segment that ends at `strokes[i + 1]`, or null.
   final List<int?> segmentYards;
   final Offset? player;
@@ -55,6 +71,8 @@ class FwyHoleScene {
   final Offset? aimArcFocus;
   final Offset? manualPin;
   final bool manualPinStale;
+
+  int numberAt(int i) => i < strokeNumbers.length ? strokeNumbers[i] : i + 1;
 }
 
 /// Full-bleed FWY background: a pack image when one is loaded, otherwise a
@@ -172,6 +190,9 @@ class FwyHoleMap extends StatelessWidget {
               ),
             ),
             marker('oncourse-tee-marker', scene.tee, const SizedBox.shrink()),
+            for (var i = 0; i < scene.strokes.length; i++)
+              marker('oncourse-track-stroke-${scene.numberAt(i)}',
+                  scene.strokes[i], const SizedBox.shrink()),
             for (final m in scene.markers)
               marker('oncourse-map-marker-${m.id}', m.local,
                   const _SquareMarker()),
@@ -303,7 +324,10 @@ class _FwyScenePainter extends CustomPainter {
 
     final path = [
       for (final p in scene.strokes) _s(p),
-      if (scene.player != null) _s(scene.player!),
+      if (scene.holedOut && scene.strokes.isNotEmpty)
+        green
+      else if (scene.player != null)
+        _s(scene.player!),
     ];
     if (path.length < 2) {
       _dashed(canvas, tee, green, line);
@@ -320,6 +344,12 @@ class _FwyScenePainter extends CustomPainter {
       final mid =
           Offset.lerp(_s(scene.strokes[i]), _s(scene.strokes[i + 1]), 0.5)!;
       _text(canvas, '${yards}y', mid + const Offset(10, 0),
+          fontSize: 13, centered: false);
+    }
+    final holeOut = scene.holeOutYards;
+    if (scene.holedOut && holeOut != null && scene.strokes.isNotEmpty) {
+      final mid = Offset.lerp(_s(scene.strokes.last), green, 0.5)!;
+      _text(canvas, '${holeOut}y', mid + const Offset(10, 0),
           fontSize: 13, centered: false);
     }
 
@@ -377,9 +407,14 @@ class _FwyScenePainter extends CustomPainter {
 
     for (var i = 0; i < scene.strokes.length; i++) {
       final at = _s(scene.strokes[i]);
-      canvas.drawCircle(at, 10, Paint()..color = Colors.white);
-      canvas.drawCircle(at, 8.5, Paint()..color = GolfPalette.fairwayDark);
-      _text(canvas, '${i + 1}', at, fontSize: 11, centered: true);
+      final faint =
+          i < scene.strokeEstimated.length && scene.strokeEstimated[i];
+      final alpha = faint ? 0.55 : 1.0;
+      canvas.drawCircle(
+          at, 10, Paint()..color = Colors.white.withValues(alpha: alpha));
+      canvas.drawCircle(at, 8.5,
+          Paint()..color = GolfPalette.fairwayDark.withValues(alpha: alpha));
+      _text(canvas, '${scene.numberAt(i)}', at, fontSize: 11, centered: true);
     }
 
     if (scene.player != null) {

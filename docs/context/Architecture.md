@@ -348,6 +348,7 @@ flowchart TD
 - **Live vs Manual GPS** (`oncourse-gps-badge`, `OnCourseSettings`): Manual pin with stale-fix gate.
 - **Aim ring** (`fwy_aim.dart`, `on_course_aim.dart`): snap to ring or manifest markers; persists **`shots.aim_direction`** L/C/R (v15); full bearing columns deferred.
 - **Double par:** banner `oncourse-double-par-banner` — never auto-finishes; pairs with §5.2.1 holing-stroke skip.
+- **Finished holes (CRSE-043):** a hole whose last shot is the holing stroke is read-only (derived, not stored). Deleting that stroke (`deleteShot`) reopens it; completed rounds reopen only through Scorecard unlock. The FWY track (`buildStrokeTrack`) draws every stroke, numbered by `stroke_number`, and ends at the pin when holed.
 - **Header:** leading overflow (diary, caddy, settings entries); trailing account avatar — legacy **`on-course-map-toggle`** / tabular FWY card **removed**.
 - **Diary (`RNGE-004`):** finishing the round, or leaving it, in **FWY** or **SIM** writes one thread entry (course, mode, score, short shot summary) and does not call the model. See §5.7.
 

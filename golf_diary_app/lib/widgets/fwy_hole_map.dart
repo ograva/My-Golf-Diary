@@ -24,6 +24,7 @@ class FwyHoleScene {
     this.strokes = const [],
     this.strokeNumbers = const [],
     this.strokeEstimated = const [],
+    this.strokePenalties = const [],
     this.segmentYards = const [],
     this.holedOut = false,
     this.holeOutYards,
@@ -50,6 +51,9 @@ class FwyHoleScene {
   /// True for strokes without a recorded position (drawn faint).
   final List<bool> strokeEstimated;
 
+  /// Penalty strokes taken after each of [strokes], drawn as "+n".
+  final List<int> strokePenalties;
+
   /// The last stroke went in, so the track ends at the pin.
   final bool holedOut;
 
@@ -73,6 +77,8 @@ class FwyHoleScene {
   final bool manualPinStale;
 
   int numberAt(int i) => i < strokeNumbers.length ? strokeNumbers[i] : i + 1;
+
+  int penaltiesAt(int i) => i < strokePenalties.length ? strokePenalties[i] : 0;
 }
 
 /// Full-bleed FWY background: a pack image when one is loaded, otherwise a
@@ -193,6 +199,10 @@ class FwyHoleMap extends StatelessWidget {
             for (var i = 0; i < scene.strokes.length; i++)
               marker('oncourse-track-stroke-${scene.numberAt(i)}',
                   scene.strokes[i], const SizedBox.shrink()),
+            for (var i = 0; i < scene.strokes.length; i++)
+              if (scene.penaltiesAt(i) > 0)
+                marker('oncourse-track-penalty-${scene.numberAt(i)}',
+                    scene.strokes[i], const SizedBox.shrink()),
             for (final m in scene.markers)
               marker('oncourse-map-marker-${m.id}', m.local,
                   const _SquareMarker()),
@@ -415,6 +425,16 @@ class _FwyScenePainter extends CustomPainter {
       canvas.drawCircle(at, 8.5,
           Paint()..color = GolfPalette.fairwayDark.withValues(alpha: alpha));
       _text(canvas, '${scene.numberAt(i)}', at, fontSize: 11, centered: true);
+      final pen = scene.penaltiesAt(i);
+      if (pen > 0) {
+        final badge = at + const Offset(14, -12);
+        canvas.drawRRect(
+            RRect.fromRectAndRadius(
+                Rect.fromCenter(center: badge, width: 22, height: 15),
+                const Radius.circular(7)),
+            Paint()..color = GolfPalette.negative);
+        _text(canvas, '+$pen', badge, fontSize: 10, centered: true);
+      }
     }
 
     if (scene.player != null) {

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:convert';
 
 import 'attestation_file_store.dart';
@@ -54,7 +55,7 @@ class LocalDatabaseService {
 
     return openDatabase(
       path,
-      version: 21,
+      version: 22,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -221,6 +222,55 @@ class LocalDatabaseService {
     if (oldVersion < 21) {
       await _addColumnIfMissing(db, 'shots', 'putt_distance_yards', 'REAL');
     }
+    if (oldVersion < 22) {
+      await _addColumnIfMissing(
+          db, 'shots', 'penalty_strokes', 'INTEGER NOT NULL DEFAULT 0');
+      await _retirePenaltyLie(db);
+    }
+  }
+
+  /// Penalty-lie strokes become rough. When the hole counted penalties, one is
+  /// attributed to the stroke before the drop; hole scores do not change.
+  Future<void> _retirePenaltyLie(Database db) async {
+    final tables =
+        await db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table' "
+            "AND name IN ('shots', 'round_scores')");
+    if (tables.length < 2) return;
+    final drops = await db.query('shots',
+        where: "lie_type = 'penalty'", orderBy: 'stroke_number ASC');
+    final attributed = <String, int>{};
+    for (final drop in drops) {
+      final roundId = drop['round_id'] as String;
+      final hole = drop['hole_number'] as int;
+      final holeKey = '$roundId#$hole';
+      final scores = await db.query('round_scores',
+          columns: ['penalties'],
+          where: 'round_id = ? AND hole_number = ?',
+          whereArgs: [roundId, hole],
+          limit: 1);
+      final holePenalties =
+          scores.isEmpty ? 0 : (scores.first['penalties'] as int? ?? 0);
+      if ((attributed[holeKey] ?? 0) < holePenalties) {
+        final before = await db.query('shots',
+            columns: ['id'],
+            where: 'round_id = ? AND hole_number = ? AND stroke_number < ? '
+                "AND deleted = 0 AND lie_type != 'penalty'",
+            whereArgs: [roundId, hole, drop['stroke_number']],
+            orderBy: 'stroke_number DESC',
+            limit: 1);
+        if (before.isNotEmpty) {
+          await db.rawUpdate(
+              'UPDATE shots SET penalty_strokes = penalty_strokes + 1, '
+              'is_synced = 0, updated_at_ms = ? WHERE id = ?',
+              [_nowMs(), before.first['id']]);
+          attributed[holeKey] = (attributed[holeKey] ?? 0) + 1;
+        }
+      }
+    }
+    await db.rawUpdate(
+        "UPDATE shots SET lie_type = 'rough', is_synced = 0, updated_at_ms = ? "
+        "WHERE lie_type = 'penalty'",
+        [_nowMs()]);
   }
 
   Future<void> _addColumnIfMissing(
@@ -308,7 +358,8 @@ class LocalDatabaseService {
         timestamp INTEGER NOT NULL,
         is_synced INTEGER NOT NULL DEFAULT 0,
         updated_at_ms INTEGER NOT NULL DEFAULT 0,
-        deleted INTEGER NOT NULL DEFAULT 0
+        deleted INTEGER NOT NULL DEFAULT 0,
+        penalty_strokes INTEGER NOT NULL DEFAULT 0
       )
     ''');
 
@@ -1313,10 +1364,20 @@ class LocalDatabaseService {
     );
   }
 
-  /// Removes a shot and renumbers the strokes left on that hole.
+  /// Removes a shot, and the penalties taken after it, and renumbers the
+  /// strokes left on that hole.
   Future<void> deleteShot(ShotRecord shot) async {
     final db = await database;
     await db.delete('shots', where: 'id = ?', whereArgs: [shot.id]);
+    if (shot.penaltyStrokes > 0) {
+      final hole = await getHoleScore(shot.roundId, shot.holeNumber);
+      if (hole != null) {
+        await upsertHoleScore(hole.copyWith(
+          penalties: math.max(0, hole.penalties - shot.penaltyStrokes),
+          isSynced: 0,
+        ));
+      }
+    }
     final remaining = await getShotsForHole(shot.roundId, shot.holeNumber);
     for (var i = 0; i < remaining.length; i++) {
       final stroke = i + 1;
@@ -1405,11 +1466,39 @@ class LocalDatabaseService {
     await upsertHoleScore(updated);
   }
 
-  Future<void> incrementPenalties(
-      String roundId, int holeNumber, int delta) async {
+  /// Adds [delta] penalties to the hole and, with [shotId], to that stroke.
+  /// Without a stroke, removing penalties takes hole-level ones first, then
+  /// the latest strokes' ones, so the hole total always equals the strokes'
+  /// penalties plus hole-level ones.
+  Future<void> incrementPenalties(String roundId, int holeNumber, int delta,
+      {String? shotId}) async {
     final hole = await getHoleScore(roundId, holeNumber);
     if (hole == null) return;
-    final penalties = (hole.penalties + delta).clamp(0, 99);
+    final db = await database;
+    final shots = await getShotsForHole(roundId, holeNumber);
+    var applied = delta;
+    Future<void> setShot(ShotRecord shot, int value) =>
+        db.update('shots', _dirty({'penalty_strokes': value}),
+            where: 'id = ?', whereArgs: [shot.id]);
+    final target =
+        shotId == null ? null : shots.where((s) => s.id == shotId).firstOrNull;
+    if (target != null) {
+      final next = (target.penaltyStrokes + delta).clamp(0, 99);
+      applied = next - target.penaltyStrokes;
+      if (applied != 0) await setShot(target, next);
+    } else if (delta < 0) {
+      final attributed = shots.fold<int>(0, (sum, s) => sum + s.penaltyStrokes);
+      var remove = math.min(-delta, hole.penalties);
+      applied = -remove;
+      remove -= math.min(remove, math.max(0, hole.penalties - attributed));
+      for (final shot in shots.reversed) {
+        if (remove == 0) break;
+        final take = math.min(remove, shot.penaltyStrokes);
+        if (take > 0) await setShot(shot, shot.penaltyStrokes - take);
+        remove -= take;
+      }
+    }
+    final penalties = (hole.penalties + applied).clamp(0, 99);
     final updated = hole.copyWith(
       penalties: penalties,
       finalScore:
@@ -2497,6 +2586,7 @@ class LocalDatabaseService {
       'is_synced',
       'updated_at_ms',
       'deleted',
+      'penalty_strokes',
     ],
     'round_scores': [
       'id',

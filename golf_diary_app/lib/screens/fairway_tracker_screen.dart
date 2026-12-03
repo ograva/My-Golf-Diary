@@ -66,7 +66,6 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     'rough',
     'bunker',
     'green',
-    'penalty'
   ];
 
   final _courseController = TextEditingController(text: 'Local Course');
@@ -1148,6 +1147,26 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     );
   }
 
+  /// Penalties attach to the last recorded stroke; before the first stroke
+  /// they stay on the hole.
+  ShotRecord? get _penaltyTarget =>
+      _shots.isEmpty || _shots.last.endsHole ? null : _shots.last;
+
+  String get _penaltyLabel => _penaltyTarget == null
+      ? 'Penalty'
+      : 'Penalty · stroke ${_penaltyTarget!.strokeNumber}';
+
+  Future<void> _stepPenalty(int delta) async {
+    final roundId = _roundId;
+    if (roundId == null) return;
+    final target = _penaltyTarget;
+    final onStroke =
+        target != null && (delta > 0 || target.penaltyStrokes > 0);
+    await LocalDatabaseService.instance.incrementPenalties(
+        roundId, _holeNumber, delta,
+        shotId: onStroke ? target.id : null);
+  }
+
   Widget _stepper({
     required String label,
     required String keyPrefix,
@@ -1679,11 +1698,14 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     final aimNote = !_simulator && s.aimDirection != kOnCourseAimCenter
         ? ' · Aim ${s.aimDirection}'
         : '';
-    final subtitle = s.endsHole
+    final base = s.endsHole
         ? finishShotLabel(s)
         : _simulator
             ? _shotSubtitle(s)
             : shotDistanceLabel(shots: _shots, shot: s, simulator: _simulator);
+    final subtitle = s.penaltyStrokes == 0
+        ? base
+        : [if (base.isNotEmpty) base, '+${s.penaltyStrokes} pen'].join(' · ');
     VoidCallback? onTap = () => _editShot(s);
     if (_reviewOnly) {
       onTap = s.endsHole
@@ -2302,19 +2324,21 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
             key: const ValueKey('oncourse-rail-penalty'),
             size: tile,
             height: small,
-            label: 'Pen',
+            label: _penaltyTarget == null
+                ? 'Pen'
+                : 'Pen · S${_penaltyTarget!.strokeNumber}',
             value: '$penalties',
             valueKey: const ValueKey('oncourse-rail-penalty-count'),
-            tooltip: 'Penalties',
+            tooltip: _penaltyLabel,
             onTap: _reviewOnly
                 ? null
                 : () => showFwyCounterPopover(
                       anchor: anchor,
-                      label: 'Penalty',
+                      label: _penaltyLabel,
                       keyPrefix: 'oncourse-penalty',
                       initial: penalties,
                       onStep: (delta) => _stepCounter(
-                          LocalDatabaseService.instance.incrementPenalties,
+                          (roundId, hole, d) => _stepPenalty(d),
                           delta,
                           () => _holeScore?.penalties ?? 0),
                     ),
@@ -2391,6 +2415,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
       strokes: track.points,
       strokeNumbers: track.numbers,
       strokeEstimated: track.estimated,
+      strokePenalties: [for (final shot in _shots) shot.penaltyStrokes],
       segmentYards: track.segmentYards,
       holedOut: track.holedOut,
       holeOutYards: track.holeOutYards,
@@ -3025,15 +3050,10 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
                                           ],
                                           const SizedBox(height: 4),
                                           _stepper(
-                                            label: 'Penalty',
+                                            label: _penaltyLabel,
                                             keyPrefix: 'oncourse-penalty',
                                             count: penalties,
-                                            onStep: (delta) =>
-                                                LocalDatabaseService.instance
-                                                    .incrementPenalties(
-                                                        _roundId!,
-                                                        _holeNumber,
-                                                        delta),
+                                            onStep: _stepPenalty,
                                           ),
                                           _stepper(
                                             label: 'Mulligan',

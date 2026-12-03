@@ -135,6 +135,9 @@ class ShotRecord {
   final int timestamp;
   final int isSynced;
 
+  /// Penalty strokes taken after this stroke (OB, water, unplayable).
+  final int penaltyStrokes;
+
   ShotRecord({
     required this.id,
     required this.roundId,
@@ -154,6 +157,7 @@ class ShotRecord {
     this.aimDirection = 'center',
     required this.timestamp,
     this.isSynced = 0,
+    this.penaltyStrokes = 0,
   });
 
   bool get isHoled => notes == kHoledShotNote;
@@ -183,6 +187,7 @@ class ShotRecord {
       'aim_direction': aimDirection,
       'timestamp': timestamp,
       'is_synced': isSynced,
+      'penalty_strokes': penaltyStrokes,
     };
   }
 
@@ -193,7 +198,7 @@ class ShotRecord {
       holeNumber: map['hole_number'] as int,
       strokeNumber: map['stroke_number'] as int,
       clubId: map['club_id'] as String,
-      lieType: map['lie_type'] as String,
+      lieType: normalizeLie(map['lie_type'] as String),
       startLat: (map['start_lat'] as num).toDouble(),
       startLon: (map['start_lon'] as num).toDouble(),
       endLat:
@@ -212,9 +217,14 @@ class ShotRecord {
       aimDirection: map['aim_direction'] as String? ?? 'center',
       timestamp: map['timestamp'] as int,
       isSynced: map['is_synced'] as int? ?? 0,
+      penaltyStrokes: (map['penalty_strokes'] as num?)?.toInt() ?? 0,
     );
   }
 }
+
+/// The retired `penalty` lie (a stroke from a drop) reads as rough; the
+/// penalty itself is counted on the stroke before it.
+String normalizeLie(String lie) => lie == 'penalty' ? 'rough' : lie;
 
 class RoundScore {
   final String id;

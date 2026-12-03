@@ -143,7 +143,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.widgetWithText(ChoiceChip, 'Rough').last);
     await tester.pump();
-    await tester.tap(find.byKey(const Key('on-course-shot-save')));
+    await tester.tap(find.byKey(const ValueKey('oncourse-edit-stroke-save')));
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 400)));
     await tester.pump();
@@ -153,7 +153,7 @@ void main() {
     await tester.tap(find.textContaining('rough'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.byKey(const Key('on-course-shot-delete')));
+    await tester.tap(find.byKey(const ValueKey('oncourse-edit-stroke-delete')));
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 400)));
     await tester.pump();

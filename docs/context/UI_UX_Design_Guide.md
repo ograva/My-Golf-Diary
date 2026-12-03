@@ -200,7 +200,7 @@ See [`docs/context/designs/DesignSystem.md`](./designs/DesignSystem.md) for the 
 | Range → diary flow | Compiled session | [Flow_RangeSessionAndEvaluation.md](./designs/Flow_RangeSessionAndEvaluation.md) | RNGE-004 |
 | Hole map | `FwyHoleMap` | [Wireframe_HoleMap.md](./designs/Wireframe_HoleMap.md) | CRSE-006 |
 | Swing diary | `SwingDiarySheet` | [Wireframe_SwingDiary.md](./designs/Wireframe_SwingDiary.md) | RNGE-004 |
-| Shot edit | `ShotEditDialog` | [Wireframe_ShotEdit.md](./designs/Wireframe_ShotEdit.md) | CRSE-002 |
+| Edit stroke | `ShotEditSheet` | [Wireframe_ShotEdit.md](./designs/Wireframe_ShotEdit.md) | CRSE-002, CRSE-047 |
 | New round | Scorecard dialogs | [Wireframe_NewRound.md](./designs/Wireframe_NewRound.md) | SCOR-001 |
 | Club editor | Bag dialogs | [Wireframe_ClubEditor.md](./designs/Wireframe_ClubEditor.md) | BAG-001 |
 | PWA update | `PwaUpdateHost` | [Wireframe_PwaUpdate.md](./designs/Wireframe_PwaUpdate.md) | PWA-001 |

@@ -118,6 +118,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
   bool _showSimToHole = false;
   bool _showSimNote = false;
   List<String> _recentClubIds = [];
+  String? _movingShotId;
   final Set<String> _setupSeen = {};
   String? _setupKey;
   int _setupStep = 0;
@@ -420,16 +421,53 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
   }
 
   Future<void> _editShot(ShotRecord shot) async {
-    final saved = await showDialog<bool>(
+    final canMove = !_simulator && _fwyGeometry().projection != null;
+    final result = await showModalBottomSheet<ShotEditResult>(
       context: context,
-      builder: (context) => ShotEditDialog(
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => ShotEditSheet(
         shot: shot,
         clubs: _clubs,
         lies: _lies,
+        recentClubIds: _recentClubIds,
         showAim: _mappedHoleFeatures && !_simulator,
+        canMove: canMove,
+        distanceLabel: _simulator
+            ? _shotSubtitle(shot)
+            : shotDistanceLabel(shots: _shots, shot: shot, simulator: false),
       ),
     );
-    if (saved == true) await _refreshHoleState();
+    if (result == null) return;
+    await _refreshHoleState();
+    if (result == ShotEditResult.move && mounted) {
+      Navigator.of(context).popUntil((route) => route is! PopupRoute);
+      setState(() {
+        _movingShotId = shot.id;
+        _aimMode = false;
+      });
+    }
+  }
+
+  ShotRecord? get _movingShot {
+    final id = _movingShotId;
+    if (id == null) return null;
+    for (final shot in _shots) {
+      if (shot.id == id) return shot;
+    }
+    return null;
+  }
+
+  Future<void> _placeMovedShot(_FwyGeometry g, Offset local) async {
+    final shot = _movingShot;
+    if (shot == null || g.projection == null) return;
+    final at = g.projection!.toLatLon(local);
+    await LocalDatabaseService.instance.moveShot(shot, at.lat, at.lon);
+    if (!mounted) return;
+    setState(() => _movingShotId = null);
+    await _refreshHoleState();
+    final moved = _shots.where((s) => s.id == shot.id).firstOrNull;
+    if (moved != null && mounted) await _editShot(moved);
   }
 
   Future<void> _refreshHoleState() async {
@@ -1160,8 +1198,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     final roundId = _roundId;
     if (roundId == null) return;
     final target = _penaltyTarget;
-    final onStroke =
-        target != null && (delta > 0 || target.penaltyStrokes > 0);
+    final onStroke = target != null && (delta > 0 || target.penaltyStrokes > 0);
     await LocalDatabaseService.instance.incrementPenalties(
         roundId, _holeNumber, delta,
         shotId: onStroke ? target.id : null);
@@ -1862,6 +1899,10 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
   }
 
   void _onMapTap(_FwyGeometry g, Offset local, double pixelsPerMeter) {
+    if (_movingShot != null) {
+      _placeMovedShot(g, local);
+      return;
+    }
     if (_aimMode) {
       final ball = _fwyBall(g);
       final radius = _ringMeters;
@@ -2446,7 +2487,23 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
       final freeLeft = railRight ? 12.0 : railColumn;
       final freeRight = railRight ? railColumn : 20.0;
 
+      final moving = _movingShot;
       final banners = <Widget>[
+        if (moving != null && !review)
+          _fwyBanner(
+            key: 'oncourse-edit-stroke-move-banner',
+            icon: Icons.place_outlined,
+            text: 'Tap the new position for stroke ${moving.strokeNumber}',
+            actions: [
+              IconButton(
+                key: const ValueKey('oncourse-edit-stroke-move-cancel'),
+                tooltip: 'Cancel move',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => setState(() => _movingShotId = null),
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
         if (_setupActive && !review && !_aimMode) _setupStrip(),
         if (_aimMode)
           _fwyBanner(
@@ -2802,8 +2859,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
       final suggested = _setupSuggestedId;
       final ordered = [..._setupClubs];
       if (suggested != null) {
-        final yards =
-            ordered.firstWhere((e) => e.club.id == suggested).yards;
+        final yards = ordered.firstWhere((e) => e.club.id == suggested).yards;
         ordered.sort((a, b) => a.club.id == suggested
             ? -1
             : b.club.id == suggested
@@ -3229,124 +3285,244 @@ class _FwyGeometry {
   final StandinHole? standin;
 }
 
+enum ShotEditResult { saved, deleted, move }
+
+/// Edit one stroke on an open hole: club, lie, aim, penalties, paced yards
+/// on the green, and its position (Move on map).
 @visibleForTesting
-class ShotEditDialog extends StatefulWidget {
-  const ShotEditDialog({
+class ShotEditSheet extends StatefulWidget {
+  const ShotEditSheet({
     super.key,
     required this.shot,
     required this.clubs,
     required this.lies,
+    this.recentClubIds = const [],
     this.showAim = false,
+    this.canMove = false,
+    this.distanceLabel = '',
   });
 
   final ShotRecord shot;
   final List<Club> clubs;
   final List<String> lies;
+  final List<String> recentClubIds;
   final bool showAim;
+  final bool canMove;
+
+  /// Derived distance shown off the green (read-only).
+  final String distanceLabel;
 
   @override
-  State<ShotEditDialog> createState() => _ShotEditDialogState();
+  State<ShotEditSheet> createState() => _ShotEditSheetState();
 }
 
-class _ShotEditDialogState extends State<ShotEditDialog> {
-  late String _lie = widget.shot.lieType;
+class _ShotEditSheetState extends State<ShotEditSheet> {
+  static const _pacedChoices = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20];
+
+  late String _lie = normalizeLie(widget.shot.lieType);
   late String _clubId = widget.shot.clubId;
   late String _aim = normalizeOnCourseAim(widget.shot.aimDirection);
+  late int _penalties = widget.shot.penaltyStrokes;
+  late int? _paced = widget.shot.puttDistanceYards?.round();
 
   Future<void> _save() async {
-    await LocalDatabaseService.instance.updateShotDetails(
+    final db = LocalDatabaseService.instance;
+    await db.updateShotDetails(
       shotId: widget.shot.id,
       clubId: _clubId,
       lieType: _lie,
       aimDirection: widget.showAim ? _aim : null,
+      puttDistanceYards: _paced?.toDouble(),
+      updatePutt: true,
     );
-    if (mounted) Navigator.pop(context, true);
+    final delta = _penalties - widget.shot.penaltyStrokes;
+    if (delta != 0) {
+      await db.incrementPenalties(
+          widget.shot.roundId, widget.shot.holeNumber, delta,
+          shotId: widget.shot.id);
+    }
   }
 
-  Future<void> _delete() async {
-    await LocalDatabaseService.instance.deleteShot(widget.shot);
-    if (mounted) Navigator.pop(context, true);
+  Future<void> _done(ShotEditResult result) async {
+    if (result == ShotEditResult.deleted) {
+      await LocalDatabaseService.instance.deleteShot(widget.shot);
+    } else {
+      await _save();
+    }
+    if (mounted) Navigator.pop(context, result);
   }
 
   @override
   Widget build(BuildContext context) {
-    final clubs = widget.clubs.any((club) => club.id == _clubId)
-        ? widget.clubs
-        : [
-            ...widget.clubs,
-            Club(id: _clubId, name: _clubId, category: 'other')
-          ];
-    return AlertDialog(
-      title: Text('Stroke ${widget.shot.strokeNumber}'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DropdownButtonFormField<String>(
-              value: _clubId,
-              decoration: const InputDecoration(labelText: 'Club'),
-              items: clubs
-                  .map((club) =>
-                      DropdownMenuItem(value: club.id, child: Text(club.name)))
-                  .toList(),
-              onChanged: (value) {
-                if (value != null) setState(() => _clubId = value);
-              },
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              children: widget.lies.map((lie) {
-                final label = lie[0].toUpperCase() + lie.substring(1);
-                return ChoiceChip(
-                  label: Text(label),
-                  selected: _lie == lie,
-                  onSelected: (_) => setState(() => _lie = lie),
-                );
-              }).toList(),
-            ),
-            if (widget.showAim) ...[
+    final theme = Theme.of(context);
+    final byId = {for (final club in widget.clubs) club.id: club};
+    final recent = [
+      for (final id in widget.recentClubIds)
+        if (byId[id] != null) byId[id]!,
+    ];
+    final clubs = [
+      ...recent,
+      ...widget.clubs.where((c) => !recent.contains(c)),
+      if (!byId.containsKey(_clubId))
+        Club(id: _clubId, name: _clubId, category: 'other'),
+    ];
+    Widget section(String title, Widget child) => Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: theme.textTheme.labelLarge),
+              const SizedBox(height: 6),
+              child,
+            ],
+          ),
+        );
+    final pen = widget.shot.penaltyStrokes;
+    return SafeArea(
+      child: Padding(
+        key: const ValueKey('oncourse-edit-stroke-sheet'),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Stroke ${widget.shot.strokeNumber}',
+                  style: theme.textTheme.titleMedium),
+              section(
+                'Club',
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final club in clubs)
+                    ChoiceChip(
+                      key:
+                          ValueKey('oncourse-edit-stroke-club-chip-${club.id}'),
+                      label: Text(club.name),
+                      selected: _clubId == club.id,
+                      onSelected: (_) => setState(() => _clubId = club.id),
+                    ),
+                ]),
+              ),
+              section(
+                'Lie',
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final lie in widget.lies)
+                    ChoiceChip(
+                      key: ValueKey('oncourse-edit-stroke-lie-chip-$lie'),
+                      label: Text(lie[0].toUpperCase() + lie.substring(1)),
+                      selected: _lie == lie,
+                      onSelected: (_) => setState(() => _lie = lie),
+                    ),
+                ]),
+              ),
+              if (_lie == 'green')
+                section(
+                  'Paced to the hole',
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final yards in _pacedChoices)
+                      ChoiceChip(
+                        key: ValueKey('oncourse-edit-stroke-putt-chip-$yards'),
+                        label: Text(yards == 20 ? '20+' : '$yards'),
+                        selected: _paced == yards,
+                        onSelected: (on) =>
+                            setState(() => _paced = on ? yards : null),
+                      ),
+                  ]),
+                )
+              else if (widget.distanceLabel.isNotEmpty)
+                section(
+                  'Distance',
+                  Text(widget.distanceLabel,
+                      key: const ValueKey('oncourse-edit-stroke-distance')),
+                ),
+              section(
+                'Penalties after this stroke',
+                Row(
+                  children: [
+                    IconButton(
+                      key: const ValueKey(
+                          'oncourse-edit-stroke-penalty-step-down'),
+                      tooltip: 'Remove penalty',
+                      onPressed: _penalties > 0
+                          ? () => setState(() => _penalties--)
+                          : null,
+                      icon: const Icon(Icons.remove_circle_outline),
+                    ),
+                    Text('$_penalties',
+                        key: const ValueKey(
+                            'oncourse-edit-stroke-penalty-count'),
+                        style:
+                            GolfTextStyles.tabularNum(context, fontSize: 18)),
+                    IconButton(
+                      key: const ValueKey(
+                          'oncourse-edit-stroke-penalty-step-up'),
+                      tooltip: 'Add penalty',
+                      onPressed: _penalties < 9
+                          ? () => setState(() => _penalties++)
+                          : null,
+                      icon: const Icon(Icons.add_circle_outline),
+                    ),
+                  ],
+                ),
+              ),
+              if (widget.showAim)
+                section(
+                  'Aim',
+                  Wrap(
+                    spacing: 8,
+                    children: kOnCourseAimChoices.map((aim) {
+                      final label = switch (aim) {
+                        kOnCourseAimLeft => '◀ L',
+                        kOnCourseAimRight => 'R ▶',
+                        _ => '●',
+                      };
+                      return ChoiceChip(
+                        key: ValueKey('oncourse-aim-$aim'),
+                        label: Text(label),
+                        selected: _aim == aim,
+                        onSelected: (_) => setState(() => _aim = aim),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              if (widget.canMove)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('oncourse-edit-stroke-move'),
+                    onPressed: () => _done(ShotEditResult.move),
+                    icon: const Icon(Icons.place_outlined),
+                    label: const Text('Move on map'),
+                  ),
+                ),
               const SizedBox(height: 16),
-              const Text('Aim'),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: kOnCourseAimChoices.map((aim) {
-                  final label = switch (aim) {
-                    kOnCourseAimLeft => '◀ L',
-                    kOnCourseAimRight => 'R ▶',
-                    _ => '●',
-                  };
-                  return ChoiceChip(
-                    key: ValueKey('oncourse-aim-$aim'),
-                    label: Text(label),
-                    selected: _aim == aim,
-                    onSelected: (_) => setState(() => _aim = aim),
-                  );
-                }).toList(),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      key: const ValueKey('oncourse-edit-stroke-delete'),
+                      onPressed: () => _done(ShotEditResult.deleted),
+                      style: TextButton.styleFrom(
+                          foregroundColor: theme.colorScheme.error),
+                      child: Text(pen == 0
+                          ? 'Delete stroke'
+                          : 'Delete stroke and its $pen '
+                              '${pen == 1 ? 'penalty' : 'penalties'}'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton(
+                      key: const ValueKey('oncourse-edit-stroke-save'),
+                      onPressed: () => _done(ShotEditResult.saved),
+                      child: const Text('Save'),
+                    ),
+                  ),
+                ],
               ),
             ],
-          ],
+          ),
         ),
       ),
-      actions: [
-        TextButton(
-          key: const Key('on-course-shot-delete'),
-          onPressed: _delete,
-          style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error),
-          child: const Text('Delete shot'),
-        ),
-        TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel')),
-        ElevatedButton(
-          key: const Key('on-course-shot-save'),
-          onPressed: _save,
-          child: const Text('Save'),
-        ),
-      ],
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golf_diary_app/data/ph_golf_hole_coords.dart';
 import 'package:golf_diary_app/models/course_map_manifest.dart';
+import 'package:golf_diary_app/models/golf_models.dart';
 import 'package:golf_diary_app/on_course/fwy_aim.dart';
 import 'package:golf_diary_app/on_course/hole_projection.dart';
 import 'package:golf_diary_app/screens/fairway_tracker_screen.dart';
@@ -517,6 +518,51 @@ void main() {
         find.descendant(
             of: key('oncourse-gps-badge'), matching: find.text('Manual')),
         findsOneWidget);
+  });
+
+  testWidgets('Edit stroke: Move on map re-measures and reopens the sheet',
+      (tester) async {
+    await pumpOnCourse(tester, course: kCourse);
+    await tester.tap(key('oncourse-gps-badge'));
+    await settleSheet(tester);
+    await tester.tap(key('oncourse-gps-manual'));
+    await settleSheet(tester);
+    await settleDb(tester);
+    await tester.tap(key('oncourse-record-shot-btn'));
+    await settleDb(tester);
+    await tester.tapAt(const Offset(160, 380));
+    await tester.pump();
+    await tester.tap(key('oncourse-record-shot-btn'));
+    await settleDb(tester);
+
+    final db = LocalDatabaseService.instance;
+    Future<List<ShotRecord>> shots() async => (await tester.runAsync(
+        () async => db.getShotsForHole((await db.getActiveRoundId())!, 1)))!;
+    final before = await shots();
+    expect(before, hasLength(2));
+
+    await tester.tap(find.text('Shots this hole (2) ⌃'));
+    await settleSheet(tester);
+    await tester.tap(find.textContaining('Stroke 2').last);
+    await settleSheet(tester);
+    expect(key('oncourse-edit-stroke-sheet'), findsOneWidget);
+    await tester.tap(key('oncourse-edit-stroke-move'));
+    await settleSheet(tester);
+    await settleDb(tester);
+    expect(key('oncourse-edit-stroke-sheet'), findsNothing);
+    expect(find.text('Tap the new position for stroke 2'), findsOneWidget);
+
+    await tester.tapAt(const Offset(220, 300));
+    await settleDb(tester);
+    await settleSheet(tester);
+    expect(key('oncourse-edit-stroke-move-banner'), findsNothing);
+    expect(key('oncourse-edit-stroke-sheet'), findsOneWidget,
+        reason: 'sheet reopens on the moved stroke');
+
+    final after = await shots();
+    expect(after[1].startLat, isNot(before[1].startLat));
+    expect(after[0].endLat, after[1].startLat);
+    expect(after[0].distanceYards, isNot(before[0].distanceYards));
   });
 
   testWidgets('SIM keeps its layout: no map, rail, or double-par prompt',

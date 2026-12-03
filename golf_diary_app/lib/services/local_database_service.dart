@@ -1341,20 +1341,29 @@ class LocalDatabaseService {
     return (rows.first['hole'] as int?) ?? 1;
   }
 
+  /// With [updatePutt], paced yards are saved on the green and cleared
+  /// elsewhere.
   Future<void> updateShotDetails({
     required String shotId,
     required String clubId,
     required String lieType,
     String? aimDirection,
+    double? puttDistanceYards,
+    bool updatePutt = false,
   }) async {
     final db = await database;
     final fields = <String, Object?>{
       'club_id': clubId,
       'lie_type': lieType,
       'is_synced': 0,
+      'updated_at_ms': _nowMs(),
     };
     if (aimDirection != null) {
       fields['aim_direction'] = aimDirection;
+    }
+    if (updatePutt) {
+      fields['putt_distance_yards'] =
+          lieType == 'green' ? puttDistanceYards : null;
     }
     await db.update(
       'shots',
@@ -1706,6 +1715,24 @@ class LocalDatabaseService {
     await db.insert('shots', _newRow(newShot.toMap()),
         conflictAlgorithm: ConflictAlgorithm.replace);
     await syncStrokeCountFromShots(roundId, holeNumber);
+  }
+
+  /// Moves where [shot] was played from and re-measures the strokes on
+  /// either side of it.
+  Future<void> moveShot(ShotRecord shot, double lat, double lon) async {
+    final db = await database;
+    await db.update('shots', _dirty({'start_lat': lat, 'start_lon': lon}),
+        where: 'id = ?', whereArgs: [shot.id]);
+    final shots = await getShotsForHole(shot.roundId, shot.holeNumber);
+    final i = shots.indexWhere((s) => s.id == shot.id);
+    if (i < 0) return;
+    if (i > 0) await _closeSegment(db, shots[i - 1], lat, lon);
+    if (i + 1 < shots.length) {
+      final next = shots[i + 1];
+      if (next.startLat != 0 || next.startLon != 0) {
+        await _closeSegment(db, shots[i], next.startLat, next.startLon);
+      }
+    }
   }
 
   /// Ends [prev] where the next stroke starts, when both have a position.

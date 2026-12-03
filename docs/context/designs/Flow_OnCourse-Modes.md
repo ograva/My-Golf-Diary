@@ -213,7 +213,7 @@ flowchart TD
 | Step | Widget | Navigation |
 | :--- | :--- | :--- |
 | Enter | `HomeShell` → On Course tab | Bottom `NavigationBar` |
-| Shot edit | `ShotEditDialog` | Modal on row tap |
+| Edit stroke | `ShotEditSheet` | Bottom sheet on row tap (CRSE-047) |
 | Settings / skill tier | `GolferProfileAppBarMenu` | AppBar menu (not a new tab) |
 | Scorecard override | `ScorecardScreen` + hole editor | Other tab; CRSE does not block |
 

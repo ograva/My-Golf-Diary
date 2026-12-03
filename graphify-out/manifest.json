@@ -92,9 +92,9 @@
     "semantic_hash": ""
   },
   "golf_diary_app/lib/screens/fairway_tracker_screen.dart": {
-    "mtime": 1796271523.7376955,
-    "seen": 1796271850.3885026,
-    "ast_hash": "9558506a512d068aa237561e2763dfa6",
+    "mtime": 1796272065.372661,
+    "seen": 1796272287.2937768,
+    "ast_hash": "9872e10c8322125d1ad1d6dc3d620d88",
     "semantic_hash": ""
   },
   "golf_diary_app/lib/screens/range_drill_screen.dart": {
@@ -146,9 +146,9 @@
     "semantic_hash": "bd5ccc456c398b16e207159a43a1f186"
   },
   "golf_diary_app/lib/services/local_database_service.dart": {
-    "mtime": 1796271732.8625455,
-    "seen": 1796271850.3885427,
-    "ast_hash": "d3703aee587b26a5c612d17c43363c2b",
+    "mtime": 1796271935.4790306,
+    "seen": 1796272287.2938206,
+    "ast_hash": "e16f270db41ff65e2aace486e1cc0a3a",
     "semantic_hash": ""
   },
   "golf_diary_app/lib/theme/app_theme.dart": {
@@ -651,9 +651,9 @@
     "semantic_hash": ""
   },
   "golf_diary_app/test/on_course_hole_test.dart": {
-    "mtime": 1796211219.678212,
-    "seen": 1796262734.1683679,
-    "ast_hash": "0d689797073ff5c7d3cd968cb3753fcd",
+    "mtime": 1796271975.3943093,
+    "seen": 1796272287.2939055,
+    "ast_hash": "c8d1f180df31f178da0ed70709dfa7f4",
     "semantic_hash": ""
   },
   "golf_diary_app/test/onboarding_wizard_test.dart": {
@@ -813,9 +813,9 @@
     "semantic_hash": ""
   },
   "docs/context/BACKLOG.md": {
-    "mtime": 1796271619.4803407,
-    "seen": 1796271850.388685,
-    "ast_hash": "fe2c535f6940b0445a22590f5a414aaa",
+    "mtime": 1796272204.6540668,
+    "seen": 1796272287.2939663,
+    "ast_hash": "e2b6a62744944ca34c1c2507aaea9388",
     "semantic_hash": ""
   },
   "docs/context/PH_Golf_Course_Hole_Coordinates.md": {
@@ -849,9 +849,9 @@
     "semantic_hash": ""
   },
   "docs/context/UI_UX_Design_Guide.md": {
-    "mtime": 1796211219.6742113,
-    "seen": 1796262734.168428,
-    "ast_hash": "f3360cca3481124b519cb3c5d5db81ce",
+    "mtime": 1796272191.3623161,
+    "seen": 1796272287.293973,
+    "ast_hash": "188100ba865c66f9dd66555a6c568be0",
     "semantic_hash": ""
   },
   "docs/context/designs/DesignSystem.md": {
@@ -909,9 +909,9 @@
     "semantic_hash": ""
   },
   "docs/context/designs/Wireframe_OnCourse.md": {
-    "mtime": 1796271619.4803407,
-    "seen": 1796271850.3887057,
-    "ast_hash": "f7f70a40daa10af36a4923aaa1f1bb7b",
+    "mtime": 1796272204.6540668,
+    "seen": 1796272287.2939878,
+    "ast_hash": "a629b41b49034096f6f31b66cd5d30dc",
     "semantic_hash": ""
   },
   "docs/context/designs/Wireframe_PracticeDrills.md": {
@@ -939,9 +939,9 @@
     "semantic_hash": ""
   },
   "docs/context/designs/Wireframe_ShotEdit.md": {
-    "mtime": 1796211219.678212,
-    "seen": 1796262734.1684475,
-    "ast_hash": "a484537928b048dd0d673ac8e333fac6",
+    "mtime": 1796272188.218375,
+    "seen": 1796272287.2939944,
+    "ast_hash": "505bb833fed9f7995b70740dd9a1521e",
     "semantic_hash": ""
   },
   "docs/context/designs/Wireframe_SwingDiary.md": {
@@ -1779,15 +1779,15 @@
     "semantic_hash": ""
   },
   "docs/context/designs/Flow_OnCourse-Modes.md": {
-    "mtime": 1796211219.6742113,
-    "seen": 1796262734.1684308,
-    "ast_hash": "3aaf7dd4f134909e9f9e8fe4ebb9f5f7",
+    "mtime": 1796272191.3623161,
+    "seen": 1796272287.2939763,
+    "ast_hash": "fe710e9a1cc49f347f20a02c63078b95",
     "semantic_hash": ""
   },
   "docs/context/designs/Wireframe_OnCourse-Simulator.md": {
-    "mtime": 1796211219.6742113,
-    "seen": 1796262734.1684403,
-    "ast_hash": "a382aa5ba40af114865a560344de9593",
+    "mtime": 1796272191.3623161,
+    "seen": 1796272287.293987,
+    "ast_hash": "ab313c9822bb66842fe153c574d03e05",
     "semantic_hash": ""
   },
   "docs/shards/CRSE/CRSE-030-epic-on-course-dual-mode.md": {
@@ -1923,9 +1923,9 @@
     "semantic_hash": ""
   },
   "golf_diary_app/test/on_course_crse_036_test.dart": {
-    "mtime": 1796271194.7016087,
-    "seen": 1796271393.5307784,
-    "ast_hash": "da39183eb31efdad54179452f1b4c04b",
+    "mtime": 1796272042.7210786,
+    "seen": 1796272287.2939,
+    "ast_hash": "3547d8fb3f98b281eaac905f4d8eb8db",
     "semantic_hash": ""
   },
   "docs/shards/CRSE/CRSE-036-fwy-map-background-shell.md": {
@@ -2916,6 +2916,18 @@
     "mtime": 1796271619.4843407,
     "seen": 1796271850.3887296,
     "ast_hash": "6f0487ff09c9d90bfb0aa0aff61920d1",
+    "semantic_hash": ""
+  },
+  "golf_diary_app/test/on_course_edit_stroke_test.dart": {
+    "mtime": 1796272215.9098556,
+    "seen": 1796272287.2939012,
+    "ast_hash": "525851584d937875367b7eb2c5b9afc3",
+    "semantic_hash": ""
+  },
+  "docs/shards/CRSE/CRSE-047-edit-stroke.md": {
+    "mtime": 1796272204.6580667,
+    "seen": 1796272287.2940128,
+    "ast_hash": "bb5518af5d82b6cdf2fc021c85ea7db1",
     "semantic_hash": ""
   },
   "functions/package-lock.json": {

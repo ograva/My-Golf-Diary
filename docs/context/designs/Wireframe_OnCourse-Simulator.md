@@ -41,7 +41,7 @@ Header holds **identity and mode**; the **HUD card** is the hero (not a map). Re
 │ Stroke note (optional)      │  amateur+ or “Add note” link for beginner
 │ [ Chunked it right…      ]  │  oncourse-sim-stroke-note-field · 2 lines max
 │ ┌ Stroke 2 · 7i · Fairway ┐ │
-│ │ 142 yds · note icon     │ │  list · tap → ShotEditDialog
+│ │ 142 yds · note icon     │ │  list · tap → ShotEditSheet
 │ └─────────────────────────┘ │
 │ Penalty +1   Penalty +2     │  outlined 48dp
 │ Mulligan 0   Concede        │

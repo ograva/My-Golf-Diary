@@ -6,11 +6,14 @@ import '../models/golf_models.dart';
 import '../models/golfer_profile.dart';
 import '../models/practice_drill.dart';
 import '../models/range_session.dart';
+import '../services/account_auth_controller.dart';
 import '../services/diary_model.dart';
 import '../services/golfer_profile_store.dart';
 import '../services/local_database_service.dart';
 import '../services/swing_diary_service.dart';
 import '../services/vertex_diary_model.dart';
+import '../widgets/account_login_sheet.dart';
+import 'swing_check_screen.dart';
 import '../theme/app_theme.dart';
 import '../ui/yardage_display_copy.dart';
 import '../widgets/diary_launcher.dart';
@@ -364,6 +367,27 @@ class RangeDrillScreenState extends State<RangeDrillScreen> {
     );
   }
 
+  Future<void> _openSwingCheck() async {
+    if (!AccountAuthController.instance.session.isDurableAccount) {
+      final signedIn = await showAccountLoginSheet(context);
+      if (!mounted) return;
+      if (signedIn != true ||
+          !AccountAuthController.instance.session.isDurableAccount) {
+        return;
+      }
+    }
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (context) => SwingCheckScreen(
+          diary: _diary,
+          diaryStore: _diaryStore,
+        ),
+      ),
+    );
+  }
+
   Future<void> _openDrills() async {
     final pick = await showModalBottomSheet<PracticeDrillPick>(
       context: context,
@@ -415,6 +439,13 @@ class RangeDrillScreenState extends State<RangeDrillScreen> {
         ),
         title: const Text('Range'),
         actions: [
+          IconButton(
+            key: const ValueKey('range-swing-check-btn'),
+            tooltip: 'Swing check',
+            onPressed: _openSwingCheck,
+            icon: const Icon(Icons.videocam_outlined),
+            style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+          ),
           SharedHeaderActions(
             tab: HeaderTabContext.range,
             diary: _diary,

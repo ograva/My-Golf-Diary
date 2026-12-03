@@ -6,7 +6,7 @@ Checked against `golf_diary_app/` and `docs/stories/` on 2026-11-23 (PRD 1.13, A
 
 ## Story traceability
 
-Every file under `docs/stories/` except `README.md` (53 stories).
+Every file under `docs/stories/` except `README.md` (54 stories).
 
 | Story | Shard | Shard status |
 | :--- | :--- | :--- |
@@ -49,6 +49,7 @@ Every file under `docs/stories/` except `README.md` (53 stories).
 | RNGE-003 | [RNGE-020](../shards/RNGE/RNGE-020-practice-drill-store.md), [RNGE-021](../shards/RNGE/RNGE-021-practice-drill-sheet.md) | Completed |
 | RNGE-004 | [RNGE-022](../shards/RNGE/RNGE-022-swing-diary.md), [MGDV-205](../shards/MGDV/MGDV-205-swing-diary-chat-area.md) | Completed |
 | RNGE-005 | [RNGE-025](../shards/RNGE/RNGE-025-range-session-store.md), [RNGE-026](../shards/RNGE/RNGE-026-range-session-wrapup.md) | Completed |
+| RNGE-027 | [RNGE-027](../shards/RNGE/RNGE-027-swing-check.md) | Completed |
 | SCOR-001 | [SCOR-010](../shards/SCOR/SCOR-010-hole-tiles.md) | Completed |
 | SCOR-002 | [SCOR-011](../shards/SCOR/SCOR-011-hole-editor-gross.md) | Completed |
 | SCOR-003 | [SCOR-010](../shards/SCOR/SCOR-010-hole-tiles.md), [SCOR-011](../shards/SCOR/SCOR-011-hole-editor-gross.md) | Completed |
@@ -69,7 +70,7 @@ Historical shards that still name those stories: [BAG-010](../shards/BAG/BAG-010
 
 ## V2 program epics (MGDV)
 
-Ship order: **MGDV-2** first (done), then **MGDV-3** / **MGDV-4** / **MGDV-5**. **MGDV-601** shipped; **MGDV-6-010…015** shards are the Intramuros pilot backlog. **MGDV-7** has no story or shard.
+Ship order: **MGDV-2** first (done), then **MGDV-3** / **MGDV-4** / **MGDV-5**. **MGDV-601** shipped; **MGDV-6-010…015** shards are the Intramuros pilot backlog. **MGDV-7** is Range Swing check ([RNGE-027](../stories/RNGE/RNGE-027-swing-check.md)), not a barefoot tab.
 
 | Epic | One-line outcome | Depends on | Pilot / notes |
 | :--- | :--- | :--- | :--- |
@@ -78,7 +79,7 @@ Ship order: **MGDV-2** first (done), then **MGDV-3** / **MGDV-4** / **MGDV-5**. 
 | **MGDV-4** | Cart scoring view on Scorecard | SCOR stable | [MGDV-401](../shards/MGDV/MGDV-401-cart-scoring-view.md). Completed. |
 | **MGDV-5** | Caddy v1: single-use QR, PWA shell, per-stroke sync | CRSE shot→score | [MGDV-501](../shards/MGDV/MGDV-501-caddy-pairing-v1.md). v1 Completed. Player picker, accept/dispute, hardened rules, and production redeem stay in the shard’s deferred list. |
 | **MGDV-6** | Club tournament pilot (Intramuros) | MGDV-601 shipped; MGDV-5 optional | [MGDV-601](../shards/MGDV/MGDV-601-scoring-formats.md) **Completed**. Pilot: [MGDV-6-010](../shards/MGDV/MGDV-6-010-club-tournament-enrollment.md) → [6-015](../shards/MGDV/MGDV-6-015-caddy-flight-hardening.md) in dependency order. |
-| **MGDV-7** | Barefoot / no-glove practice tab | Local stroke video storage | No shard. Blocked on storage architecture. |
+| **MGDV-7** | Range Swing check: one gallery clip, one diary cue, video not kept | Durable account, on-device shrink | [RNGE-027](../shards/RNGE/RNGE-027-swing-check.md) Completed. The barefoot tab is canceled. Storage rules are in the repo and still need `firebase deploy --only storage`. |
 
 ## Shard index
 
@@ -129,6 +130,7 @@ Ship order: **MGDV-2** first (done), then **MGDV-3** / **MGDV-4** / **MGDV-5**. 
 | RNGE-024 | Evaluation log | RNGE | Low | Completed | S | RNGE-004 | [RNGE-024](../shards/RNGE/RNGE-024-evaluation-log.md) |
 | RNGE-025 | Range session store | RNGE | High | Completed | M | RNGE-005 | [RNGE-025](../shards/RNGE/RNGE-025-range-session-store.md) |
 | RNGE-026 | Range session wrap-up | RNGE | High | Completed | M | RNGE-005 | [RNGE-026](../shards/RNGE/RNGE-026-range-session-wrapup.md) |
+| RNGE-027 | Swing check | RNGE | High | Completed | L | RNGE-027 | [RNGE-027](../shards/RNGE/RNGE-027-swing-check.md) |
 | SCOR-010 | Scorecard hole tiles | SCOR | High | Completed | M | SCOR-001, SCOR-003 | [SCOR-010](../shards/SCOR/SCOR-010-hole-tiles.md) |
 | SCOR-011 | Hole editor gross preview | SCOR | High | Completed | S | SCOR-002, SCOR-003 | [SCOR-011](../shards/SCOR/SCOR-011-hole-editor-gross.md) |
 | SHELL-001 | Keep tab state | Shell | High | Completed | S | SHELL-001 | [SHELL-001](../shards/SHELL/SHELL-001-keep-tab-state.md) |
@@ -152,4 +154,4 @@ Ship order: **MGDV-2** first (done), then **MGDV-3** / **MGDV-4** / **MGDV-5**. 
 - **RNGE-004** — 250k-token compaction in production prompts stays a known partial inside completed RNGE-023. No new shard.
 - **MGDV-501** — v1 pairing is completed. Remaining trust work moves to **MGDV-6-015** (player picker hardening, dispute, rules, redeem).
 - **MGDV-6 (pilot)** — Architecture **§5.0.2** + Eunice wireframes + Quinn [`TEST_PLAN_MGDV-6-pilot.md`](../testing/TEST_PLAN_MGDV-6-pilot.md) ready. **Athena:** implement **010 → 015** (docs-only handoff complete; no test `.dart` files yet).
-- **MGDV-7** — no story file and no shard until a story exists.
+- **MGDV-7 / RNGE-027** — Swing check is in the app. Deploy `firebase deploy --only storage` before the oversized-clip path can succeed. Firestore rules need no change. Guide PNGs are placeholders until Reuben replaces `assets/images/swing_check_down_the_line.png` and `assets/images/swing_check_face_on.png`.

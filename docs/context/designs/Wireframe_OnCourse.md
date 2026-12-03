@@ -146,6 +146,8 @@ flowchart TD
 | Mode | `oncourse-mode-course` `oncourse-mode-simulator` | `ChoiceChip` |
 | Hole stepper | `on-course-hole-previous` `on-course-hole-label` `on-course-hole-next` | `IconButton` / `Text` |
 | Yards to pin | `on-course-distance-to-hole` | `Text` (Roboto Mono) |
+| Round Out / In (CRSE-042) | `oncourse-round-out` `oncourse-round-in` | `Text` after `oncourse-course-meta`: ` · Out n` / ` · In n`, gross incl. hole in progress, no to-par |
+| Hole score (CRSE-042) | `oncourse-hole-gross` (in play) / `oncourse-hole-result` (finished) | Pill after the par chip: gross, then the score name (Birdie, Bogey, Double bogey …) or +/- when the name does not fit |
 | Yards to marker | `oncourse-yards-to-marker` | `Text` |
 | Map surface | `oncourse-map-background` | `FwyHoleMap` |
 | Tee marker | `oncourse-tee-marker` | Tee point on the map |

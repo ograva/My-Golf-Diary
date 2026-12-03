@@ -97,6 +97,7 @@ Ship order: **MGDV-2** first (done), then **MGDV-3** / **MGDV-4** / **MGDV-5**. 
 | CRSE-035 | SIM compact layout | CRSE | High | Completed | L | CRSE-001, CRSE-002, CRSE-003, CRSE-007, CRSE-008, CRSE-035 | [CRSE-035](../shards/CRSE/CRSE-035-compact-on-course-layout.md) |
 | CRSE-036 | FWY map-background shell | CRSE | High | Completed | L | CRSE-001–004, CRSE-006, CRSE-009, CRSE-011, CRSE-036 | [CRSE-036](../shards/CRSE/CRSE-036-fwy-map-background-shell.md) |
 | CRSE-041 | OSM map pack pipeline | CRSE | Medium | In Progress | M | CRSE-006, CRSE-009, CRSE-041 | [CRSE-041](../shards/CRSE/CRSE-041-map-pack-pipeline.md) |
+| CRSE-042 | Round Out/In and hole score chip | CRSE | High | Completed | S | CRSE-001, CRSE-004 | [CRSE-042](../shards/CRSE/CRSE-042-round-split-hole-score.md) |
 | MGDV-201 | Onboarding starter wizard | MGDV | High | Completed | M | MGDV-201 | [MGDV-201](../shards/MGDV/MGDV-201-onboarding-starter-wizard.md) |
 | MGDV-202 | Golfer profile and skill tier | MGDV | High | Completed | S | MGDV-202 | [MGDV-202](../shards/MGDV/MGDV-202-golfer-profile-skill-tier.md) |
 | MGDV-203 | Bag and Range disclosure | BAG + RNGE | High | Completed | M | MGDV-203, BAG-001, BAG-002, BAG-003, BAG-010 | [MGDV-203](../shards/MGDV/MGDV-203-range-bag-progressive-disclosure.md) |

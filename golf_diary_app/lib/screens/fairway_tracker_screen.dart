@@ -7,6 +7,8 @@ import 'package:geolocator/geolocator.dart';
 import '../data/ph_golf_catalog.dart';
 import '../data/ph_golf_hole_coords.dart';
 import '../models/diary_context_note.dart';
+import '../models/round_summary.dart';
+import '../models/score_descriptor.dart';
 import '../models/scoring_format.dart';
 import '../on_course/fwy_aim.dart';
 import '../on_course/hole_projection.dart';
@@ -85,6 +87,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
   RoundScore? _holeScore;
   List<ShotRecord> _shots = [];
   int _roundTotal = 0;
+  RoundTotals? _roundTotals;
   bool _busy = false;
   bool _courseReady = false;
   bool _simulator = false;
@@ -392,11 +395,14 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     final shots = await LocalDatabaseService.instance
         .getShotsForHole(_roundId!, _holeNumber);
     final total = await LocalDatabaseService.instance.getRoundTotal(_roundId!);
+    final totals =
+        await LocalDatabaseService.instance.computeRoundTotals(_roundId!);
     if (!mounted) return;
     setState(() {
       _holeScore = hole;
       _shots = shots;
       _roundTotal = total;
+      _roundTotals = totals;
       if (_selectedClub == null && _clubs.isNotEmpty) {
         _selectedClub = _clubs.first;
         _loadTypicalYards(_selectedClub!);
@@ -559,9 +565,8 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
           currentLon: lon,
           aimDirection: deriveAimDirection(
               ball: ball, green: geometry.green, target: target),
-          puttDistanceYards: _lieType == 'green'
-              ? _puttDistanceYards?.toDouble()
-              : null,
+          puttDistanceYards:
+              _lieType == 'green' ? _puttDistanceYards?.toDouble() : null,
         );
         if (mounted) {
           setState(() {
@@ -1268,17 +1273,30 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
         _modeToggle(),
       ],
     );
-    if (meta == null) return nameRow;
+    final metaStyle = Theme.of(context).textTheme.bodySmall;
+    final split = _roundSplit(metaStyle);
+    if (meta == null && split.isEmpty) return nameRow;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         nameRow,
         Padding(
           padding: const EdgeInsets.only(left: 4),
-          child: Text(
-            meta,
-            key: const ValueKey('oncourse-course-meta'),
-            style: Theme.of(context).textTheme.bodySmall,
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  meta ?? 'Custom course',
+                  key: meta == null
+                      ? null
+                      : const ValueKey('oncourse-course-meta'),
+                  style: metaStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              ...split,
+            ],
           ),
         ),
       ],
@@ -1334,8 +1352,93 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     );
   }
 
+  /// Front and back nine gross so far, including the hole in progress.
+  List<Widget> _roundSplit(TextStyle? style) {
+    final totals = _roundTotals;
+    if (totals == null) return const [];
+    return [
+      if (totals.frontNineScore > 0)
+        Text(' · Out ${totals.frontNineScore}',
+            key: const ValueKey('oncourse-round-out'),
+            style: style,
+            maxLines: 1),
+      if (totals.backNineScore > 0)
+        Text(' · In ${totals.backNineScore}',
+            key: const ValueKey('oncourse-round-in'),
+            style: style,
+            maxLines: 1),
+    ];
+  }
+
+  /// A hole is finished once it ends holed, was picked up, or play moved on.
+  bool get _holeFinished =>
+      (_shots.isNotEmpty && _shots.last.isHoled) ||
+      (_holeScore?.conceded ?? 0) == 1 ||
+      _holeNumber < _maxHole;
+
+  /// Gross so far while playing; the score name (or +/- when the name does
+  /// not fit in [maxWidth]) once the hole is finished.
+  Widget? _holeScoreChip(int gross,
+      {required bool overMap, double maxWidth = double.infinity}) {
+    final finished = _holeFinished && gross > 0;
+    if (!finished && gross == 0) return null;
+    final base = overMap
+        ? fwyOverlayText(context).copyWith(fontSize: 15)
+        : Theme.of(context).textTheme.labelLarge;
+    final style = base?.copyWith(fontWeight: FontWeight.w700);
+    String label;
+    Color? fill;
+    Color? fg;
+    if (!finished) {
+      label = '$gross';
+    } else {
+      final names = scoreDescriptor(par: _par, gross: gross);
+      final pickup = (_holeScore?.conceded ?? 0) == 1;
+      label = pickup ? names.short : names.long;
+      if (!pickup && label != names.short) {
+        final painter = TextPainter(
+          text: TextSpan(text: label, style: style),
+          textDirection: Directionality.of(context),
+          maxLines: 1,
+        )..layout();
+        if (painter.width + 20 > maxWidth) label = names.short;
+        painter.dispose();
+      }
+      final diff = gross - _par;
+      if (diff < 0) {
+        fill = GolfPalette.positive;
+        fg = Colors.white;
+      } else if (diff > 0) {
+        fill = GolfPalette.negative;
+        fg = Colors.white;
+      }
+    }
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: finished ? 'Hole score $gross, $label' : 'Hole strokes $gross',
+      excludeSemantics: true,
+      child: Container(
+        key:
+            ValueKey(finished ? 'oncourse-hole-result' : 'oncourse-hole-gross'),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(
+          color: fill ??
+              (overMap ? Colors.black26 : scheme.surfaceContainerHighest),
+          borderRadius: BorderRadius.circular(12),
+          border: overMap && fill == null
+              ? Border.all(color: Colors.white70)
+              : null,
+        ),
+        child: Text(label,
+            maxLines: 1,
+            style: fg == null ? style : style?.copyWith(color: fg)),
+      ),
+    );
+  }
+
   Widget _contextRow(
       BuildContext context, int strokes, int penalties, int holeScore) {
+    final scoreChip = _holeScoreChip(holeScore, overMap: false);
     return Row(
       children: [
         Expanded(
@@ -1383,6 +1486,10 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
                   label: Text('Par $_par'),
                   onPressed: _openParSheet,
                 ),
+                if (scoreChip != null) ...[
+                  const SizedBox(width: 8),
+                  scoreChip,
+                ],
               ],
             ),
           ),
@@ -1834,14 +1941,21 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
               children: [
                 const SizedBox(width: 4),
                 Expanded(
-                  child: Text(
-                    meta ?? 'Custom course',
-                    key: meta == null
-                        ? null
-                        : const ValueKey('oncourse-course-meta'),
-                    style: text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          meta ?? 'Custom course',
+                          key: meta == null
+                              ? null
+                              : const ValueKey('oncourse-course-meta'),
+                          style: text,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      ..._roundSplit(text),
+                    ],
                   ),
                 ),
                 gpsBadge,
@@ -1890,12 +2004,36 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: yards == null
-                        ? const SizedBox.shrink()
-                        : FittedBox(fit: BoxFit.scaleDown, child: yards),
-                  ),
+                  child: LayoutBuilder(builder: (context, box) {
+                    final score = _holeScoreChip(
+                      holeScore,
+                      overMap: true,
+                      maxWidth:
+                          box.maxWidth - (yards == null ? 0 : _kYardsReserve),
+                    );
+                    return Row(
+                      children: [
+                        if (score != null)
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: score,
+                            ),
+                          ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: yards == null
+                                ? const SizedBox.shrink()
+                                : FittedBox(
+                                    fit: BoxFit.scaleDown, child: yards),
+                          ),
+                        ),
+                      ],
+                    );
+                  }),
                 ),
               ],
             ),
@@ -2658,6 +2796,9 @@ const double _kRailInset = 20;
 const double _kRailGap = 4;
 const double _kRailToggleHeight = 36;
 const double _kPeekHeight = 36;
+
+/// Width kept for the yards readout before the hole result shortens to +/-.
+const double _kYardsReserve = 88;
 const double _kRecordHeight = 56;
 const double _kDockHeight = _kPeekHeight + 4 + _kRecordHeight + 12;
 

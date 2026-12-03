@@ -1,17 +1,17 @@
-# Graph Report - My-Golf-Diary  (2026-11-27)
+# Graph Report - My-Golf-Diary  (2026-12-03)
 
 ## Corpus Check
-- 247 files · ~247,118 words
+- 250 files · ~249,904 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 63 file(s) not represented in the graph (top: .xml 12, (none) 10, .xcconfig 8)
 
 ## Summary
-- 4657 nodes · 6439 edges · 230 communities (179 shown, 51 thin omitted)
+- 4680 nodes · 6471 edges · 225 communities (176 shown, 49 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 325 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `29fdbc09`
+- Built from commit: `dd768267`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -99,7 +99,7 @@
 - shared_header_actions.dart
 - onboarding_gate.dart
 - package:flutter_test/flutter_test.dart
-- package:golf_diary_app/services/local_database_service.dart
+- on_course_crse_036_test.dart
 - fwy_hole_map.dart
 - json
 - pwa_update_test.dart
@@ -168,7 +168,7 @@
 - round_finish_dialogs.dart
 - attestation_file_store_io.dart
 - on_course_shot_segment.dart
-- ../data/ph_golf_hole_coords.dart
+- personal_attestation.dart
 - Hole
 - caddy_invite_app_bar_button.dart
 - account_session.dart
@@ -186,18 +186,17 @@
 - VoidCallback
 - dart:typed_data
 - package:golf_diary_app/services/local_database_service.dart
-- ../models/caddy_session.dart
+- score_descriptor.dart
 - account_profile_screen.dart
 - diary_remote.dart
 - c4
 - Point
-- hole_map_marker_painter.dart
+- CourseMapPackSource
 - return
 - AccountAuthController
 - Size
 - CustomPainter
 - a3
-- _CounterEntry
 - dart:async
 - course_map_pack_store_io.dart
 - practice_drill.dart
@@ -209,17 +208,13 @@
 - caddy_invite_sheet.dart
 - range_shot_total_test.dart
 - pwa_update_client_stub.dart
-- attest_stroke_stats_test.dart
 - sync_merge.dart
 - pwa_published_build.dart
 - auth_session_binder.dart
-- personal_attestation.dart
 - attest_card_image_test.dart
 - package:firebase_core/firebase_core.dart
 - firebase_options.dart
 - DiaryModel
-- CourseMapPackStore
-- ScorecardScreenState
 
 ## God Nodes (most connected - your core abstractions)
 1. `b()` - 71 edges
@@ -248,7 +243,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (230 total, 51 thin omitted)
+## Communities (225 total, 49 thin omitted)
 
 ### Community 1 - "app_theme.dart"
 Cohesion: 0.03
@@ -276,7 +271,7 @@ Nodes (66): _allowAttestedEdit, _allowEdit, _attest, build, _cartGimme, _cartHig
 
 ### Community 7 - "fairway_tracker_screen.dart"
 Cohesion: 0.01
-Nodes (153): aboveMarker, _activeCoords, _aim, _aimMode, _aimTarget, _appliedCourseName, bannerBottomY, _bannerButton (+145 more)
+Nodes (158): aboveMarker, _activeCoords, _aim, _aimMode, _aimTarget, _appliedCourseName, bannerBottomY, _bannerButton (+150 more)
 
 ### Community 8 - "scorecard_hole_editor.dart"
 Cohesion: 0.06
@@ -344,7 +339,7 @@ Nodes (58): acC, acY, _app0, bits, _bitSize, _BitWriter, _block, body (+50 more)
 
 ### Community 24 - "caddy_golfer_merge_host.dart"
 Cohesion: 0.11
-Nodes (16): applier, _attach, _bootstrap, build, CaddyGolferMergeHost, _CaddyGolferMergeHostState, child, createState (+8 more)
+Nodes (14): applier, _attach, _bootstrap, build, child, createState, _db, dispose (+6 more)
 
 ### Community 25 - "attest_score_pdf.js"
 Cohesion: 0.07
@@ -395,8 +390,8 @@ Cohesion: 0.50
 Nodes (4): getTag(), getTagFirefox(), getTagFixed(), getTagIE()
 
 ### Community 39 - "StatelessWidget"
-Cohesion: 0.09
-Nodes (20): _ClubBagCard, _StatTile, _TrendTile, _AvatarOption, _AvatarPicker, _AgeStep, _GenderStep, _SkillTierStep (+12 more)
+Cohesion: 0.08
+Nodes (22): _ClubBagCard, _StatTile, _TrendTile, _AvatarOption, _AvatarPicker, _AgeStep, _GenderStep, _SkillTierStep (+14 more)
 
 ### Community 40 - "swing_diary_sheet.dart"
 Cohesion: 0.04
@@ -427,8 +422,8 @@ Cohesion: 0.06
 Nodes (28): afterFinish, AttestCardSheet, _AttestCardSheetState, build, _changed, _commit, createState, dispose (+20 more)
 
 ### Community 81 - "onboarding_starter_wizard.dart"
-Cohesion: 0.07
-Nodes (28): _ageController, _ageError, build, controller, createState, dispose, _draftProfile, errorText (+20 more)
+Cohesion: 0.06
+Nodes (30): _ageController, _ageError, build, controller, createState, dispose, _draftProfile, errorText (+22 more)
 
 ### Community 82 - "golfer_profile_settings_screen.dart"
 Cohesion: 0.05
@@ -447,8 +442,8 @@ Cohesion: 0.08
 Nodes (25): _add, build, _category, copyTitleToNote, createState, _delete, _description, dispose (+17 more)
 
 ### Community 86 - "swing_diary_test.dart"
-Cohesion: 0.05
-Nodes (30): isChecked, main, pumpSettings, drill, main, askDiary, available, beforeReply (+22 more)
+Cohesion: 0.07
+Nodes (25): askDiary, available, beforeReply, calls, db, error, generate, generateJson (+17 more)
 
 ### Community 87 - "golfer_profile_service.dart"
 Cohesion: 0.08
@@ -475,8 +470,8 @@ Cohesion: 0.10
 Nodes (16): build, _busy, createState, diary, dispose, _distill, _edited, _equipment (+8 more)
 
 ### Community 93 - "package:golf_diary_app/models/golf_models.dart"
-Cohesion: 0.08
-Nodes (14): main, db, main, saveBlock, distanceYards, lat, lon, main (+6 more)
+Cohesion: 0.05
+Nodes (24): _club, _clubs, _green, _lat, main, _score, _shot, main (+16 more)
 
 ### Community 94 - "home_shell.dart"
 Cohesion: 0.11
@@ -507,8 +502,8 @@ Cohesion: 0.12
 Nodes (16): catalogTeeToGreenYards, current, fromLat, fromLon, GeolocatorPinDistanceClient, hole, latitude, locationSettings (+8 more)
 
 ### Community 101 - "course_map_pack_store.dart"
-Cohesion: 0.14
-Nodes (10): best, files, _key, latestManifestVersion, latestVersion, pattern, platformDefault, prune (+2 more)
+Cohesion: 0.12
+Nodes (14): best, CourseMapPackStore, files, DiskCourseMapPackStore, _key, latestManifestVersion, latestVersion, MemoryCourseMapPackStore (+6 more)
 
 ### Community 102 - "shared_header_actions.dart"
 Cohesion: 0.07
@@ -520,11 +515,11 @@ Nodes (11): build, _caddyRequestToken, createState, _enterShell, _flightToken, i
 
 ### Community 104 - "package:flutter_test/flutter_test.dart"
 Cohesion: 0.09
-Nodes (13): main, main, pumpMenu, main, _emailSession, _googleSession, main, amateur (+5 more)
+Nodes (10): main, main, pumpMenu, main, isChecked, main, pumpSettings, _emailSession (+2 more)
 
-### Community 105 - "package:golf_diary_app/services/local_database_service.dart"
-Cohesion: 0.10
-Nodes (13): db, main, restoreDatabase, useFreshDatabase, db, main, restoreDatabase, useFreshDatabase (+5 more)
+### Community 105 - "on_course_crse_036_test.dart"
+Cohesion: 0.07
+Nodes (21): PinFix, current, fix, live, main, waitForBag, watch, current (+13 more)
 
 ### Community 106 - "fwy_hole_map.dart"
 Cohesion: 0.05
@@ -543,8 +538,8 @@ Cohesion: 0.04
 Nodes (36): ConflictPrompt, cancelLinkConflict, cancels, conflict, downloads, _emailSession, _emailUser, false (+28 more)
 
 ### Community 110 - "on_course_header_test.dart"
-Cohesion: 0.09
-Nodes (18): available, generate, generateJson, location, main, modelName, available, closeDiary (+10 more)
+Cohesion: 0.06
+Nodes (24): available, generate, generateJson, location, main, modelName, amateur, beginner (+16 more)
 
 ### Community 111 - "package:flutter/foundation.dart"
 Cohesion: 0.15
@@ -563,7 +558,7 @@ Cohesion: 0.18
 Nodes (11): flutter_launcher_icons, adaptive_icon_background, adaptive_icon_foreground, android, image_path, ios, macos, min_sdk_android (+3 more)
 
 ### Community 115 - "pwa_update_client_web.dart"
-Cohesion: 0.21
+Cohesion: 0.23
 Nodes (10): applyPwaUpdate, _applyPwaUpdate, _disableServiceWorker, fetchPublishedBuild, _fetchPublishedBuild, preparePwaSession, readDismissedBuildId, _readDismissedBuildId (+2 more)
 
 ### Community 116 - "bool get"
@@ -587,8 +582,8 @@ Cohesion: 0.12
 Nodes (14): HeaderActionPolicy, HeaderTabContext, resolve, showCaddyInOverflow, showCaddyPinned, showDiaryPinned, usePlayOverflow, bagCategoryLabel (+6 more)
 
 ### Community 121 - "package:flutter/material.dart"
-Cohesion: 0.04
-Nodes (44): ClubEditResult, PinFix, SaveRoundBeforeNewChoice, showSaveRoundBeforeNewDialog, club, main, openDialog, current (+36 more)
+Cohesion: 0.06
+Nodes (31): ClubEditResult, SaveRoundBeforeNewChoice, showSaveRoundBeforeNewDialog, club, main, openDialog, main, waitForBag (+23 more)
 
 ### Community 122 - "course_map_pack_store_web.dart"
 Cohesion: 0.14
@@ -632,7 +627,7 @@ Nodes (3): DEBIAN_FRONTEND, flutter_meets_version(), cloud-agent-install.sh scri
 
 ### Community 132 - "fwy_overlays.dart"
 Cohesion: 0.06
-Nodes (33): box, build, _busy, _count, createState, edgeX, fontSize, FwyMapBadge (+25 more)
+Nodes (33): box, build, _busy, _count, _CounterEntry, _CounterEntryState, createState, edgeX (+25 more)
 
 ### Community 133 - "hole_projection.dart"
 Cohesion: 0.09
@@ -655,16 +650,16 @@ Cohesion: 0.14
 Nodes (12): assetPath, defaultGolferAvatar, fromId, GolferAvatar, golferAvatarPickerOrder, GolferAvatarTier, id, label (+4 more)
 
 ### Community 139 - "State"
-Cohesion: 0.08
-Nodes (32): PwaUpdateHost, _PwaUpdateHostState, AccountSyncSettingsScreen, _AccountSyncSettingsScreenState, CaddyOnCourseScreen, _CaddyOnCourseScreenState, CaddyScorecardScreen, _CaddyScorecardScreenState (+24 more)
+Cohesion: 0.10
+Nodes (25): PwaUpdateHost, _PwaUpdateHostState, _AddClubDialog, _AddClubDialogState, ClubsScreen, ClubsScreenState, FairwayTrackerScreen, FairwayTrackerScreenState (+17 more)
 
 ### Community 141 - "steps"
 Cohesion: 0.07
 Nodes (26): concurrency, cancel-in-progress, group, runs-on, steps, APP_BUILD_ID, GITHUB_TOKEN, GOOGLE_WEB_CLIENT_ID (+18 more)
 
 ### Community 144 - "caddy_scorecard_screen.dart"
-Cohesion: 0.13
-Nodes (13): _addPlayer, _attest, build, createState, _holes, initState, _otherGross, pairing (+5 more)
+Cohesion: 0.12
+Nodes (15): _addPlayer, _attest, build, CaddyScorecardScreen, _CaddyScorecardScreenState, createState, _holes, initState (+7 more)
 
 ### Community 145 - "courses.py"
 Cohesion: 0.32
@@ -695,7 +690,7 @@ Cohesion: 0.10
 Nodes (14): HoleMapManifestEntry, CourseMapPackLocal, hasPackForCourse, instance, attribution, CachedHoleMapPackSource, entry, HoleMapPack (+6 more)
 
 ### Community 153 - "mgdv_601_scoring_formats_test.dart"
-Cohesion: 0.11
+Cohesion: 0.12
 Nodes (6): main, restoreDatabase, useFreshDatabase, hole, main, main
 
 ### Community 154 - "HoleFrame"
@@ -707,8 +702,8 @@ Cohesion: 0.17
 Nodes (7): coverage_rows(), grade(), hole_matches(), point(), golf_features_query(), run(), main()
 
 ### Community 156 - "flight_service.dart"
-Cohesion: 0.15
-Nodes (9): attestPlayer, _db, FlightService, joinFlight, mintFlight, opaqueToken, _playerFromRound, publishRound (+1 more)
+Cohesion: 0.12
+Nodes (12): RangeSessionBlock, attestPlayer, _db, FlightService, joinFlight, mintFlight, opaqueToken, _playerFromRound (+4 more)
 
 ### Community 157 - "course_map_cache_service_test.dart"
 Cohesion: 0.10
@@ -719,12 +714,12 @@ Cohesion: 0.03
 Nodes (73): 0, 1, adjustedHoleGross, adjustedRoundGross, attestCombinedPath, attestedAtMs, attestedByName, attestedRole (+65 more)
 
 ### Community 159 - "caddy_on_course_screen.dart"
-Cohesion: 0.14
-Nodes (12): build, _busy, createState, _hole, initState, _loadHole, pairing, _par (+4 more)
+Cohesion: 0.09
+Nodes (18): build, _busy, CaddyOnCourseScreen, _CaddyOnCourseScreenState, createState, _hole, initState, _loadHole (+10 more)
 
 ### Community 160 - "course_map_cache_service.dart"
 Cohesion: 0.04
-Nodes (47): _active, _activeVersion, cachedImageBytes, canonicalCourseName, _courseId, CourseMapCacheService, courseMapPackId, courseMapPackIdFromName (+39 more)
+Nodes (44): _active, _activeVersion, cachedImageBytes, canonicalCourseName, _courseId, CourseMapCacheService, courseMapPackId, courseMapPackIdFromName (+36 more)
 
 ### Community 161 - "hole_frame.py"
 Cohesion: 0.12
@@ -743,11 +738,11 @@ Cohesion: 0.11
 Nodes (13): _openGolferProfile, AccountAvatarAppBarMenu, _AccountAvatarAppBarMenuState, build, createState, dispose, initState, _onLoginOrSignOut (+5 more)
 
 ### Community 165 - "oncourse_satellite_hole_map.dart"
-Cohesion: 0.12
-Nodes (13): HoleCoordinates, HoleMapFrame, build, coords, frame, OncourseSatelliteHoleMap, player, shots (+5 more)
+Cohesion: 0.08
+Nodes (21): HoleCoordinates, HoleMapFrame, HoleMapBounds, bounds, colorScheme, coords, paint, player (+13 more)
 
 ### Community 166 - "on_course_settings.dart"
-Cohesion: 0.17
+Cohesion: 0.15
 Nodes (10): _db, _get, GpsMode, instance, OnCourseSettings, RailSide, _set, setGpsMode (+2 more)
 
 ### Community 167 - "account_login_sheet.dart"
@@ -755,8 +750,8 @@ Cohesion: 0.08
 Nodes (25): AccountLoginSheet, _AccountLoginSheetState, acknowledgeAccountSignIn, build, _busy, canSyncNow, context, _createAccount (+17 more)
 
 ### Community 168 - "account_sync_settings_screen.dart"
-Cohesion: 0.13
-Nodes (10): build, createState, _dirtyCount, dispose, _formatLastSync, initState, _lastPulledMs, _loading (+2 more)
+Cohesion: 0.12
+Nodes (12): AccountSyncSettingsScreen, _AccountSyncSettingsScreenState, build, createState, _dirtyCount, dispose, _formatLastSync, initState (+4 more)
 
 ### Community 169 - "build_pack.py"
 Cohesion: 0.16
@@ -782,9 +777,9 @@ Nodes (9): _cachedRoot, createAttestationFileStore, deleteRound, _file, read, _r
 Cohesion: 0.22
 Nodes (8): ShotRecord, hasCurrentStart, hasPriorStart, meters, prior, segment, segmentYardsEndingAt, shotDistanceLabel
 
-### Community 175 - "../data/ph_golf_hole_coords.dart"
-Cohesion: 0.25
-Nodes (6): activeHoleCoordinates, courseName, hasHoleCoordinates, holeCoordinates, holeNumber, onCourseMappedHoleFeatures
+### Community 175 - "personal_attestation.dart"
+Cohesion: 0.12
+Nodes (11): activeHoleCoordinates, courseName, hasHoleCoordinates, holeCoordinates, holeNumber, onCourseMappedHoleFeatures, date, _formatLocal (+3 more)
 
 ### Community 177 - "caddy_invite_app_bar_button.dart"
 Cohesion: 0.29
@@ -819,8 +814,8 @@ Cohesion: 0.17
 Nodes (6): AttestPdfFetch, debugClient, _functions, _liveClient, render, tryFetch
 
 ### Community 185 - "@visibleForTesting"
-Cohesion: 0.15
-Nodes (12): ClubRangeLogSheet, EditClubDialog, _EditClubDialogState, SwingNotesDialog, _SwingNotesDialogState, manualHintBottomInset, debugSetInstance, debugSetSession (+4 more)
+Cohesion: 0.14
+Nodes (13): ClubRangeLogSheet, EditClubDialog, _EditClubDialogState, SwingNotesDialog, _SwingNotesDialogState, manualHintBottomInset, ShotEditDialog, debugSetInstance (+5 more)
 
 ### Community 186 - "attest_pdf_client.dart"
 Cohesion: 0.20
@@ -843,12 +838,12 @@ Cohesion: 0.22
 Nodes (4): shareAttestPdf, holeMapDecodeWidth, holeMapImageProvider, px
 
 ### Community 193 - "package:golf_diary_app/services/local_database_service.dart"
-Cohesion: 0.08
-Nodes (16): initDesktopDatabase, db, main, strokes, main, main, restoreDatabase, useFreshDatabase (+8 more)
+Cohesion: 0.06
+Nodes (29): initDesktopDatabase, db, main, strokes, main, main, restoreDatabase, useFreshDatabase (+21 more)
 
-### Community 194 - "../models/caddy_session.dart"
-Cohesion: 0.20
-Nodes (7): RangeSessionBlock, apply, CaddyEventApplier, _db, _scoresAnotherPlayer, LocalDatabaseService, _snapshotBlocks
+### Community 194 - "score_descriptor.dart"
+Cohesion: 0.40
+Nodes (4): diff, long, scoreDescriptor, short
 
 ### Community 195 - "account_profile_screen.dart"
 Cohesion: 0.18
@@ -866,9 +861,9 @@ Nodes (5): A(), aG(), c4(), eQ(), t()
 Cohesion: 0.50
 Nodes (3): Point, x, y
 
-### Community 199 - "hole_map_marker_painter.dart"
-Cohesion: 0.18
-Nodes (8): HoleMapBounds, bounds, colorScheme, coords, paint, player, shots, shouldRepaint
+### Community 199 - "CourseMapPackSource"
+Cohesion: 0.67
+Nodes (3): CourseMapPackSource, FirebaseCourseMapPackSource, _FakeSource
 
 ### Community 200 - "return"
 Cohesion: 0.18
@@ -915,8 +910,8 @@ Cohesion: 0.09
 Nodes (18): ball, build, _controller, createState, cup, dispose, _dropEnd, GolfPuttLoader (+10 more)
 
 ### Community 216 - "caddy_invite_sheet.dart"
-Cohesion: 0.13
-Nodes (12): CaddySessionRecord, build, createState, _index, pairing, session, CaddyPairingService, build (+4 more)
+Cohesion: 0.12
+Nodes (14): CaddySessionRecord, build, CaddyShell, _CaddyShellState, createState, _index, pairing, session (+6 more)
 
 ### Community 217 - "range_shot_total_test.dart"
 Cohesion: 0.18
@@ -925,10 +920,6 @@ Nodes (9): databaseSerial, hitShotButton, main, pumpRange, releaseScreen, restor
 ### Community 218 - "pwa_update_client_stub.dart"
 Cohesion: 0.29
 Nodes (5): applyPwaUpdate, fetchPublishedBuild, preparePwaSession, readDismissedBuildId, writeDismissedBuildId
-
-### Community 219 - "attest_stroke_stats_test.dart"
-Cohesion: 0.22
-Nodes (7): _club, _clubs, _green, _lat, main, _score, _shot
 
 ### Community 220 - "sync_merge.dart"
 Cohesion: 0.29
@@ -941,10 +932,6 @@ Nodes (3): buildId, PwaPublishedBuild, version
 ### Community 222 - "auth_session_binder.dart"
 Cohesion: 0.18
 Nodes (7): adopt, apply, AuthSessionBinder, _epoch, session, settle, settleDelay
-
-### Community 223 - "personal_attestation.dart"
-Cohesion: 0.25
-Nodes (5): date, _formatLocal, PersonalAttestation, save, two
 
 ### Community 224 - "attest_card_image_test.dart"
 Cohesion: 0.25
@@ -962,28 +949,24 @@ Nodes (3): DefaultFirebaseOptions, kDefaultGoogleWebClientId, web
 Cohesion: 0.40
 Nodes (5): DiaryModel, VertexDiaryModel, _SilentModel, _QuietDiaryModel, FakeDiaryModel
 
-### Community 228 - "CourseMapPackStore"
-Cohesion: 0.50
-Nodes (4): CourseMapPackStore, DiskCourseMapPackStore, MemoryCourseMapPackStore, CacheApiCourseMapPackStore
-
 ## Knowledge Gaps
-- **2678 isolated node(s):** `kSignaturePadAspect`, `kSignatureOverlayGround`, `width`, `height`, `recorder` (+2673 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 3559 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **51 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **2696 isolated node(s):** `diff`, `short`, `long`, `scoreDescriptor`, `_FwyGeometry` (+2691 more)
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 3579 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **49 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `GolferProfile` connect `golfer_profile_store.dart` to `onboarding_gate.dart`, `swing_diary_sheet.dart`, `range_drill_screen.dart`, `clubs_screen.dart`, `onboarding_starter_wizard.dart`, `golfer_profile_settings_screen.dart`, `swing_diary_prompt.dart`, `golfer_profile_service.dart`, `golfer_avatar_circle.dart`, `golfer_baseline_sheet.dart`, `golfer_profile.dart`?**
-  _High betweenness centrality (0.007) - this node is a cross-community bridge._
+- **Why does `Win32Window` connect `Win32Window` to `Point`, `Size`, `WindowClassRegistrar`, `.MessageHandler`, `win32_window.cpp`, `flutter_window.h`?**
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
 - **Are the 60 inferred relationships involving `b()` (e.g. with `a0()` and `aA()`) actually correct?**
   _`b()` has 60 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `kSignaturePadAspect`, `kSignatureOverlayGround`, `width` to the rest of the system?**
-  _2678 weakly-connected nodes found - possible missing edges._
+- **What connects `diff`, `short`, `long` to the rest of the system?**
+  _2696 weakly-connected nodes found - possible missing edges._
 - **Should `sqflite_sw.js` be split into smaller, more focused modules?**
   _Cohesion score 0.004878048780487805 - nodes in this community are weakly interconnected._
-- **Why does `GolferProfileStore` connect `golfer_profile_store.dart` to `clubs_screen.dart`, `range_drill_screen.dart`, `AccountAuthController`, `onboarding_gate.dart`?**
-  _High betweenness centrality (0.007) - this node is a cross-community bridge._
+- **Why does `Size` connect `Size` to `win32_window.cpp`, `Win32Window`?**
+  _High betweenness centrality (0.008) - this node is a cross-community bridge._
 - **Are the 43 inferred relationships involving `c()` (e.g. with `aA()` and `aC()`) actually correct?**
   _`c()` has 43 INFERRED edges - model-reasoned connections that need verification._
 - **Should `app_theme.dart` be split into smaller, more focused modules?**

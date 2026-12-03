@@ -100,6 +100,7 @@ Ship order: **MGDV-2** first (done), then **MGDV-3** / **MGDV-4** / **MGDV-5**. 
 | CRSE-042 | Round Out/In and hole score chip | CRSE | High | Completed | S | CRSE-001, CRSE-004 | [CRSE-042](../shards/CRSE/CRSE-042-round-split-hole-score.md) |
 | CRSE-043 | Stroke track and read-only finished holes | CRSE | High | Completed | M | CRSE-004, CRSE-006, CRSE-009 | [CRSE-043](../shards/CRSE/CRSE-043-stroke-track-review.md) |
 | CRSE-044 | Finish / Gimme at the set position; Pickup rename | CRSE | High | Completed | M | CRSE-004, CRSE-003 | [CRSE-044](../shards/CRSE/CRSE-044-finish-gimme-at-position.md) |
+| CRSE-045 | First-shot setup strip and tee club suggestion | CRSE | High | Completed | M | CRSE-002, CRSE-036 | [CRSE-045](../shards/CRSE/CRSE-045-first-shot-setup.md) |
 | MGDV-201 | Onboarding starter wizard | MGDV | High | Completed | M | MGDV-201 | [MGDV-201](../shards/MGDV/MGDV-201-onboarding-starter-wizard.md) |
 | MGDV-202 | Golfer profile and skill tier | MGDV | High | Completed | S | MGDV-202 | [MGDV-202](../shards/MGDV/MGDV-202-golfer-profile-skill-tier.md) |
 | MGDV-203 | Bag and Range disclosure | BAG + RNGE | High | Completed | M | MGDV-203, BAG-001, BAG-002, BAG-003, BAG-010 | [MGDV-203](../shards/MGDV/MGDV-203-range-bag-progressive-disclosure.md) |

@@ -477,7 +477,21 @@ void main() {
 
     FilledButton record() =>
         tester.widget<FilledButton>(key('oncourse-record-shot-btn'));
-    expect(record().onPressed, isNull);
+    // A hole with no strokes starts with the ball on the tee (CRSE-045).
+    expect(record().onPressed, isNotNull);
+    expect(key('oncourse-manual-hint'), findsNothing);
+    expect(key('oncourse-manual-pin'), findsOneWidget);
+    expect(key('on-course-distance-to-hole'), findsOneWidget);
+
+    await tester.tapAt(const Offset(160, 520));
+    await tester.pump();
+    expect(key('oncourse-manual-pin'), findsOneWidget);
+    expect(record().onPressed, isNotNull);
+
+    await tester.tap(key('oncourse-record-shot-btn'));
+    await settleDb(tester);
+    expect(find.text('Shots this hole (1) ⌃'), findsOneWidget);
+    expect(record().onPressed, isNull, reason: 'pin is stale after Record');
     expect(key('oncourse-manual-hint'), findsOneWidget);
     final hint = tester.getRect(key('oncourse-manual-hint'));
     final teeMarker = tester.getRect(key('oncourse-tee-marker'));
@@ -485,17 +499,6 @@ void main() {
         reason: 'prompt sits above the tee marker');
     expect(teeMarker.top - hint.bottom, greaterThan(80),
         reason: 'about three rows above the tee');
-
-    await tester.tapAt(const Offset(160, 520));
-    await tester.pump();
-    expect(key('oncourse-manual-pin'), findsOneWidget);
-    expect(record().onPressed, isNotNull);
-    expect(key('on-course-distance-to-hole'), findsOneWidget);
-
-    await tester.tap(key('oncourse-record-shot-btn'));
-    await settleDb(tester);
-    expect(find.text('Shots this hole (1) ⌃'), findsOneWidget);
-    expect(record().onPressed, isNull, reason: 'pin is stale after Record');
 
     final pin = tester.getCenter(key('oncourse-manual-pin'));
     await tester.tapAt(pin);

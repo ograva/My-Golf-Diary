@@ -92,9 +92,9 @@
     "semantic_hash": ""
   },
   "golf_diary_app/lib/screens/fairway_tracker_screen.dart": {
-    "mtime": 1796270831.5204809,
-    "seen": 1796270962.0776317,
-    "ast_hash": "6f846620db1bd35d0189f29d3bcf4f0d",
+    "mtime": 1796271120.806741,
+    "seen": 1796271393.5306606,
+    "ast_hash": "91525bf6f91658f7f672496f7d458b99",
     "semantic_hash": ""
   },
   "golf_diary_app/lib/screens/range_drill_screen.dart": {
@@ -813,9 +813,9 @@
     "semantic_hash": ""
   },
   "docs/context/BACKLOG.md": {
-    "mtime": 1796270477.8833048,
-    "seen": 1796270962.0778105,
-    "ast_hash": "5fa6f1c9aae835359b0c0413f3ee9bab",
+    "mtime": 1796271287.7039297,
+    "seen": 1796271393.5308404,
+    "ast_hash": "fadb3d471c838506a6e8d796cf4ef1fd",
     "semantic_hash": ""
   },
   "docs/context/PH_Golf_Course_Hole_Coordinates.md": {
@@ -909,9 +909,9 @@
     "semantic_hash": ""
   },
   "docs/context/designs/Wireframe_OnCourse.md": {
-    "mtime": 1796270859.257718,
-    "seen": 1796270962.0778317,
-    "ast_hash": "addcea441ce5084e5550de987206efca",
+    "mtime": 1796271287.7039297,
+    "seen": 1796271393.5308611,
+    "ast_hash": "147dc7af51143cc2f2e2d877c4f056c4",
     "semantic_hash": ""
   },
   "docs/context/designs/Wireframe_PracticeDrills.md": {
@@ -1923,9 +1923,9 @@
     "semantic_hash": ""
   },
   "golf_diary_app/test/on_course_crse_036_test.dart": {
-    "mtime": 1796270806.8630128,
-    "seen": 1796270962.0777488,
-    "ast_hash": "292d6dd69e5160f03df9efd270192ee2",
+    "mtime": 1796271194.7016087,
+    "seen": 1796271393.5307784,
+    "ast_hash": "da39183eb31efdad54179452f1b4c04b",
     "semantic_hash": ""
   },
   "docs/shards/CRSE/CRSE-036-fwy-map-background-shell.md": {
@@ -2874,6 +2874,30 @@
     "mtime": 1796270859.2617183,
     "seen": 1796270962.0778534,
     "ast_hash": "7ea177c82cec87aabfa10bc2a40903d9",
+    "semantic_hash": ""
+  },
+  "golf_diary_app/lib/on_course/club_suggest.dart": {
+    "mtime": 1796271075.0792882,
+    "seen": 1796271393.5306396,
+    "ast_hash": "cab007eb3d2575a3b36b4cc3d894ccf8",
+    "semantic_hash": ""
+  },
+  "golf_diary_app/test/club_suggest_test.dart": {
+    "mtime": 1796271075.0832882,
+    "seen": 1796271393.5307603,
+    "ast_hash": "eafd325d6889535c3ec2774595071b51",
+    "semantic_hash": ""
+  },
+  "golf_diary_app/test/on_course_first_shot_setup_test.dart": {
+    "mtime": 1796271265.336351,
+    "seen": 1796271393.5307798,
+    "ast_hash": "499c5bbb8c8230531ffb32e9e1f8a36d",
+    "semantic_hash": ""
+  },
+  "docs/shards/CRSE/CRSE-045-first-shot-setup.md": {
+    "mtime": 1796271287.7039297,
+    "seen": 1796271393.5308836,
+    "ast_hash": "3793799be3eec8b632124e6d1f5c059d",
     "semantic_hash": ""
   },
   "functions/package-lock.json": {

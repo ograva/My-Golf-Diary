@@ -10,6 +10,7 @@ import '../models/diary_context_note.dart';
 import '../models/round_summary.dart';
 import '../models/score_descriptor.dart';
 import '../models/scoring_format.dart';
+import '../on_course/club_suggest.dart';
 import '../on_course/fwy_aim.dart';
 import '../on_course/hole_projection.dart';
 import '../on_course/on_course_aim.dart';
@@ -118,6 +119,11 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
   bool _showSimToHole = false;
   bool _showSimNote = false;
   List<String> _recentClubIds = [];
+  final Set<String> _setupSeen = {};
+  String? _setupKey;
+  int _setupStep = 0;
+  List<({Club club, double yards})> _setupClubs = const [];
+  String? _setupSuggestedId;
 
   PinDistanceClient get _pinDistance =>
       widget.pinDistance ?? GeolocatorPinDistanceClient();
@@ -458,6 +464,58 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
         _par = hole.par;
       }
     });
+    await _maybeStartSetup();
+  }
+
+  String get _setupHoleKey =>
+      '$_roundId#${_appliedCourseName.trim().toLowerCase()}#$_holeNumber';
+
+  /// The first-shot strip shows once per hole per session on a hole with no
+  /// strokes, with the ball on the tee, a suggested club and the tee lie.
+  bool get _setupActive =>
+      _setupKey != null &&
+      _setupKey == _setupHoleKey &&
+      _shots.isEmpty &&
+      !_simulator;
+
+  Future<void> _maybeStartSetup() async {
+    if (_roundId == null || _simulator || _shots.isNotEmpty) return;
+    final key = _setupHoleKey;
+    if (!_setupSeen.add(key)) return;
+    final trends = <String, List<double>>{};
+    for (final club in _clubs) {
+      try {
+        trends[club.id] =
+            await LocalDatabaseService.instance.getClubYardageTrend(club.id);
+      } catch (_) {}
+    }
+    final coords = _activeCoords;
+    final distance = coords == null
+        ? StandinHole.forPar(_par).lengthYards
+        : yardsToHole(coords, fromLat: coords.teeLat, fromLon: coords.teeLon);
+    final suggested = suggestTeeClub(
+        distanceYards: distance, par: _par, clubs: _clubs, trends: trends);
+    if (!mounted || key != _setupHoleKey || _shots.isNotEmpty) return;
+    setState(() {
+      _setupKey = key;
+      _setupClubs = suggestibleClubs(_clubs, trends);
+      _setupSuggestedId = suggested?.id;
+      _setupStep = _manualActive(_fwyGeometry()) ? 0 : 1;
+      if (suggested != null) _selectedClub = suggested;
+      _lieType = 'tee';
+    });
+    if (suggested != null) _loadTypicalYards(suggested);
+  }
+
+  /// The manual ball position; on a hole with no strokes it starts on the tee.
+  PinFix? get _ballPin {
+    final pin = _manualPin;
+    if (pin != null) return pin;
+    final coords = _activeCoords;
+    if (_shots.isEmpty && coords != null) {
+      return PinFix(latitude: coords.teeLat, longitude: coords.teeLon);
+    }
+    return null;
   }
 
   Future<Position?> _readGps() async {
@@ -601,7 +659,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
   Future<(double, double)?> _strokePosition(_FwyGeometry geometry,
       {bool orNone = false}) async {
     if (_manualActive(geometry)) {
-      final pin = _manualPin;
+      final pin = _ballPin;
       if (pin == null || _manualPinStale) return orNone ? (0.0, 0.0) : null;
       return (pin.latitude, pin.longitude);
     }
@@ -1724,7 +1782,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     }
     final projection = g.projection!;
     if (_manualActive(g)) {
-      final pin = _manualPin;
+      final pin = _ballPin;
       if (pin != null) return projection.toLocal(pin.latitude, pin.longitude);
     } else if (_playerFix != null) {
       return projection.toLocal(_playerFix!.latitude, _playerFix!.longitude);
@@ -1814,6 +1872,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     setState(() {
       _manualPin = PinFix(latitude: at.lat, longitude: at.lon);
       _manualPinStale = false;
+      if (_setupActive && _setupStep == 0) _setupStep = 1;
     });
   }
 
@@ -1981,7 +2040,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     } else {
       final int? value;
       if (manual) {
-        final pin = _manualPin;
+        final pin = _ballPin;
         value = pin == null
             ? null
             : yardsToHole(g.coords!,
@@ -2344,13 +2403,13 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
       aimRingMeters: _aimMode ? _ringMeters : null,
       aimRingFaint: ringFaint,
       aimArcFocus: _aimMode ? arcFocus : null,
-      manualPin: manual && !review && _manualPin != null
-          ? g.projection!.toLocal(_manualPin!.latitude, _manualPin!.longitude)
+      manualPin: manual && !review && _ballPin != null
+          ? g.projection!.toLocal(_ballPin!.latitude, _ballPin!.longitude)
           : null,
       manualPinStale: _manualPinStale,
     );
     final doublePar = !review && strokes + penalties >= 2 * _par && _par > 0;
-    final recordReady = !manual || (_manualPin != null && !_manualPinStale);
+    final recordReady = !manual || (_ballPin != null && !_manualPinStale);
 
     return LayoutBuilder(builder: (context, constraints) {
       final height = constraints.maxHeight;
@@ -2363,6 +2422,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
       final freeRight = railRight ? railColumn : 20.0;
 
       final banners = <Widget>[
+        if (_setupActive && !review && !_aimMode) _setupStrip(),
         if (_aimMode)
           _fwyBanner(
             key: 'oncourse-aim-mode-banner',
@@ -2460,7 +2520,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
           ? _fwyBanner(
               key: 'oncourse-manual-hint',
               icon: Icons.pan_tool_alt_outlined,
-              text: _manualPin == null
+              text: _ballPin == null
                   ? 'Tap the map where your ball is'
                   : 'Move the pin to your ball (tap it if it has not moved)',
             )
@@ -2685,6 +2745,113 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
         ],
       );
     });
+  }
+
+  Widget _setupStrip() {
+    final theme = Theme.of(context);
+    Widget chipRow(String key, List<Widget> chips) => SingleChildScrollView(
+          key: ValueKey(key),
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            for (final chip in chips)
+              Padding(padding: const EdgeInsets.only(right: 6), child: chip),
+          ]),
+        );
+    final Widget body;
+    if (_setupStep == 0) {
+      body = Row(
+        key: const ValueKey('oncourse-setup-step-ball'),
+        children: [
+          const Expanded(
+            child: Text('Ball on the tee · tap the map to move',
+                maxLines: 2, overflow: TextOverflow.ellipsis),
+          ),
+          TextButton(
+            key: const ValueKey('oncourse-setup-on-tee'),
+            onPressed: () => setState(() => _setupStep = 1),
+            child: const Text('On tee'),
+          ),
+        ],
+      );
+    } else if (_setupStep == 1) {
+      final suggested = _setupSuggestedId;
+      final ordered = [..._setupClubs];
+      if (suggested != null) {
+        final yards =
+            ordered.firstWhere((e) => e.club.id == suggested).yards;
+        ordered.sort((a, b) => a.club.id == suggested
+            ? -1
+            : b.club.id == suggested
+                ? 1
+                : (a.yards - yards).abs().compareTo((b.yards - yards).abs()));
+      }
+      Widget chip(({Club club, double yards}) e) {
+        final isSuggested = e.club.id == suggested;
+        final chip = ChoiceChip(
+          key: ValueKey('oncourse-setup-club-chip-${e.club.id}'),
+          avatar: isSuggested ? const Icon(Icons.auto_awesome, size: 16) : null,
+          label: Text('${e.club.name} · ${e.yards.round()}y'),
+          selected: _selectedClub?.id == e.club.id,
+          onSelected: (_) {
+            setState(() {
+              _selectedClub = e.club;
+              _setupStep = 2;
+            });
+            _loadTypicalYards(e.club);
+          },
+        );
+        return isSuggested
+            ? KeyedSubtree(
+                key: const ValueKey('oncourse-setup-club-suggested'),
+                child: Tooltip(message: 'Suggested', child: chip))
+            : chip;
+      }
+
+      body = chipRow('oncourse-setup-step-club', [
+        for (final e in ordered.take(4)) chip(e),
+        ActionChip(
+          key: const ValueKey('oncourse-setup-club-more'),
+          label: const Text('More'),
+          onPressed: () async {
+            await _openClubSheet();
+            if (mounted && _setupActive) setState(() => _setupStep = 2);
+          },
+        ),
+      ]);
+    } else {
+      body = chipRow('oncourse-setup-step-lie', [
+        for (final lie in _lies)
+          ChoiceChip(
+            key: ValueKey('oncourse-setup-lie-chip-$lie'),
+            label: Text(_lieLabel(lie)),
+            selected: _lieType == lie,
+            onSelected: (_) => setState(() {
+              if (lie != _lieType) _puttDistanceYards = null;
+              _lieType = lie;
+              _setupKey = null;
+            }),
+          ),
+      ]);
+    }
+    return Material(
+      key: const ValueKey('oncourse-setup-strip'),
+      color: theme.colorScheme.surface.withValues(alpha: 0.94),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 2, 0, 2),
+        child: Row(
+          children: [
+            Expanded(child: body),
+            IconButton(
+              key: const ValueKey('oncourse-setup-skip'),
+              tooltip: 'Skip setup',
+              onPressed: () => setState(() => _setupKey = null),
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   static final _dockEndStyle = ButtonStyle(

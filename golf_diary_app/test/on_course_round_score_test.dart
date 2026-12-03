@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golf_diary_app/models/scoring_format.dart';
 import 'package:golf_diary_app/screens/fairway_tracker_screen.dart';
 import 'package:golf_diary_app/services/local_database_service.dart';
 import 'package:golf_diary_app/theme/app_theme.dart';
@@ -99,6 +100,36 @@ void main() {
     await idle(tester);
     expect(textOf(tester, 'oncourse-hole-result'), 'Birdie');
     expect(key('oncourse-hole-gross'), findsNothing);
+  });
+
+  testWidgets('points formats show hole points next to the score name',
+      (tester) async {
+    await pumpCourse(tester, const Size(800, 1600));
+    await selectSimulator(tester);
+    await simStroke(tester, '240');
+    final db = LocalDatabaseService.instance;
+    await tester.runAsync(() async {
+      final id = (await db.getActiveRoundId())!;
+      final settings = await db.getRoundFormat(id);
+      await db.saveRoundFormat(settings.copyWith(format: ScoringFormat.molave));
+    });
+    await simStroke(tester, '120');
+    await simFinish(tester);
+    await tester.tap(find.byKey(const Key('on-course-hole-previous')));
+    await idle(tester);
+    expect(textOf(tester, 'oncourse-hole-result'), 'Birdie · 4 pts');
+
+    await tester.runAsync(() async {
+      final id = (await db.getActiveRoundId())!;
+      final settings = await db.getRoundFormat(id);
+      await db
+          .saveRoundFormat(settings.copyWith(format: ScoringFormat.system36));
+    });
+    await tester.tap(find.byKey(const Key('on-course-hole-next')));
+    await idle(tester);
+    await tester.tap(find.byKey(const Key('on-course-hole-previous')));
+    await idle(tester);
+    expect(textOf(tester, 'oncourse-hole-result'), 'Birdie · 2 pts');
   });
 
   testWidgets('back nine adds In; Out keeps the front nine', (tester) async {

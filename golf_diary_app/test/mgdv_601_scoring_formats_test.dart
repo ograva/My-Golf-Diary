@@ -370,4 +370,14 @@ void main() {
     expect(find.byKey(const ValueKey('scorecard-cart-format-total')), findsOneWidget);
     expect(find.text('Gross 0'), findsOneWidget);
   });
+
+  test('holePoints follows the round format', () {
+    const bogey = HoleScoreInput(par: 4, strokes: 5, penalties: 0);
+    expect(holePoints(bogey, format: ScoringFormat.molave), 2);
+    expect(holePoints(bogey, format: ScoringFormat.system36), 1);
+    expect(holePoints(bogey, format: ScoringFormat.gross), isNull);
+    const unplayed =
+        HoleScoreInput(par: 4, strokes: 0, penalties: 0, played: false);
+    expect(holePoints(unplayed, format: ScoringFormat.molave), isNull);
+  });
 }

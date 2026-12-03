@@ -92,9 +92,9 @@
     "semantic_hash": ""
   },
   "golf_diary_app/lib/screens/fairway_tracker_screen.dart": {
-    "mtime": 1796262936.5103588,
-    "seen": 1796263133.9892054,
-    "ast_hash": "4f284ccbc54cb9237e7791feba7c8b03",
+    "mtime": 1796263205.2939394,
+    "seen": 1796263368.4876287,
+    "ast_hash": "df3195ad2e68bb825c4fac56619824f0",
     "semantic_hash": ""
   },
   "golf_diary_app/lib/screens/range_drill_screen.dart": {
@@ -909,9 +909,9 @@
     "semantic_hash": ""
   },
   "docs/context/designs/Wireframe_OnCourse.md": {
-    "mtime": 1796263025.368143,
-    "seen": 1796263133.9894583,
-    "ast_hash": "03cc468a38bce9576d0f7c530f9935bc",
+    "mtime": 1796263265.4146056,
+    "seen": 1796263368.4878244,
+    "ast_hash": "64cea87331aec228cb6a49c17f960e9b",
     "semantic_hash": ""
   },
   "docs/context/designs/Wireframe_PracticeDrills.md": {
@@ -2391,9 +2391,9 @@
     "semantic_hash": ""
   },
   "golf_diary_app/lib/models/scoring_format.dart": {
-    "mtime": 1796211219.6742113,
-    "seen": 1796262734.1682372,
-    "ast_hash": "8396d89e850b9109beec146a47eb77c4",
+    "mtime": 1796263188.8416746,
+    "seen": 1796263368.487608,
+    "ast_hash": "1ebb1a19422c84640e2bd14049db09bb",
     "semantic_hash": ""
   },
   "golf_diary_app/lib/screens/flight_join_screen.dart": {
@@ -2427,9 +2427,9 @@
     "semantic_hash": ""
   },
   "golf_diary_app/test/mgdv_601_scoring_formats_test.dart": {
-    "mtime": 1796211219.678212,
-    "seen": 1796262734.1683636,
-    "ast_hash": "0d77edd630d50daa90c2df8d20a576b0",
+    "mtime": 1796263254.270515,
+    "seen": 1796263368.487741,
+    "ast_hash": "ca0dffb82c9a1a2e5af91de5899f7246",
     "semantic_hash": ""
   },
   "docs/shards/MGDV/MGDV-601-scoring-formats.md": {
@@ -2817,9 +2817,9 @@
     "semantic_hash": ""
   },
   "golf_diary_app/test/on_course_round_score_test.dart": {
-    "mtime": 1796262541.6254036,
-    "seen": 1796262734.1683705,
-    "ast_hash": "c457e20ff860be0e82bd2800dd4cff75",
+    "mtime": 1796263219.4741373,
+    "seen": 1796263368.4877489,
+    "ast_hash": "baae57ee5931a1bc80425cc4086c3758",
     "semantic_hash": ""
   },
   "golf_diary_app/test/score_descriptor_test.dart": {
@@ -2835,9 +2835,9 @@
     "semantic_hash": ""
   },
   "docs/shards/CRSE/CRSE-042-round-split-hole-score.md": {
-    "mtime": 1796262618.8139448,
-    "seen": 1796262734.1684601,
-    "ast_hash": "81488b384ad3e610f1c97443b97e1dfc",
+    "mtime": 1796263366.350876,
+    "seen": 1796263368.487844,
+    "ast_hash": "4421481d1b37596134820b55c3f780b2",
     "semantic_hash": ""
   },
   "golf_diary_app/lib/on_course/stroke_track.dart": {

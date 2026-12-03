@@ -89,6 +89,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
   List<ShotRecord> _shots = [];
   int _roundTotal = 0;
   RoundTotals? _roundTotals;
+  RoundFormatSettings? _format;
   bool _busy = false;
   bool _courseReady = false;
   bool _simulator = false;
@@ -435,8 +436,11 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     final total = await LocalDatabaseService.instance.getRoundTotal(_roundId!);
     final totals =
         await LocalDatabaseService.instance.computeRoundTotals(_roundId!);
+    final format =
+        await LocalDatabaseService.instance.getRoundFormat(_roundId!);
     if (!mounted) return;
     setState(() {
+      _format = format;
       _holeScore = hole;
       _shots = shots;
       _roundTotal = total;
@@ -797,6 +801,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     await _persistCourseName();
     if (!mounted) return;
     await db.saveRoundFormat(applyCourseRoundValues(current, result));
+    await _refreshHoleState();
   }
 
   Future<void> _openHoleSheet(int strokes, int penalties, int score) async {
@@ -1418,6 +1423,23 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
       (_holeScore?.conceded ?? 0) == 1 ||
       _holeNumber < _maxHole;
 
+  /// Molave / System 36 points for the finished hole; null in gross play.
+  int? _holePoints(int gross, {required bool pickup}) {
+    final format = _format;
+    if (format == null) return null;
+    return holePoints(
+      HoleScoreInput(
+        par: _par,
+        strokes: gross,
+        penalties: 0,
+        conceded: pickup,
+        paidMulligans: _holeScore?.paidMulligans ?? 0,
+      ),
+      format: format.format,
+      doubleEaglePoints: format.molaveDoubleEaglePoints,
+    );
+  }
+
   /// Gross so far while playing; the score name (or +/- when the name does
   /// not fit in [maxWidth]) once the hole is finished.
   Widget? _holeScoreChip(int gross,
@@ -1436,14 +1458,18 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     } else {
       final names = scoreDescriptor(par: _par, gross: gross);
       final pickup = (_holeScore?.conceded ?? 0) == 1;
-      label = pickup ? names.short : names.long;
-      if (!pickup && label != names.short) {
+      final points = _holePoints(gross, pickup: pickup);
+      final suffix =
+          points == null ? '' : ' · $points ${points == 1 ? 'pt' : 'pts'}';
+      final short = '${names.short}$suffix';
+      label = pickup ? short : '${names.long}$suffix';
+      if (label != short) {
         final painter = TextPainter(
           text: TextSpan(text: label, style: style),
           textDirection: Directionality.of(context),
           maxLines: 1,
         )..layout();
-        if (painter.width + 20 > maxWidth) label = names.short;
+        if (painter.width + 20 > maxWidth) label = short;
         painter.dispose();
       }
       final diff = gross - _par;

@@ -179,6 +179,19 @@ int? system36HolePoints(HoleScoreInput hole) {
   return 0;
 }
 
+/// Points for one hole in a points format; null for gross or unplayed holes.
+int? holePoints(
+  HoleScoreInput hole, {
+  required ScoringFormat format,
+  int doubleEaglePoints = 7,
+}) =>
+    switch (format) {
+      ScoringFormat.molave =>
+        molaveHolePoints(hole, doubleEaglePoints: doubleEaglePoints),
+      ScoringFormat.system36 => system36HolePoints(hole),
+      ScoringFormat.gross => null,
+    };
+
 class FormatCardResult {
   const FormatCardResult({
     required this.format,
@@ -219,12 +232,9 @@ FormatCardResult scoreRound(
     if (!hole.played) continue;
     played += 1;
     gross += hole.gross;
-    if (format == ScoringFormat.molave) {
-      points +=
-          molaveHolePoints(hole, doubleEaglePoints: doubleEaglePoints) ?? 0;
-    } else if (format == ScoringFormat.system36) {
-      points += system36HolePoints(hole) ?? 0;
-    }
+    points += holePoints(hole,
+            format: format, doubleEaglePoints: doubleEaglePoints) ??
+        0;
   }
   int? daily;
   int? net;

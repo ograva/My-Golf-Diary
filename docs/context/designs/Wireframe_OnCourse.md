@@ -39,7 +39,8 @@ Full-bleed `FwyHoleMap` under scrim overlays. **Top gradient band** (`oncourse-t
 - **Course name** (`oncourse-course-summary`) opens the shared **Course** dialog, the same control as Scorecard ([Wireframe_NewRound.md](./Wireframe_NewRound.md)). Save writes the name, format, double eagle, rating, and slope onto the active round. Cancel writes nothing.
 - **Map** is always the body in FWY mode (`oncourse-map-background`). Overlays use `fwyOverlayText` / `fwySurface` ([`fwy_overlays.dart`](../../../golf_diary_app/lib/widgets/fwy_overlays.dart)).
 - Manual GPS with no confirmed pin shows `oncourse-manual-hint` (“Tap the map where your ball is”) about three rows above the tee marker (`oncourse-tee-marker`), clear of the triangle.
-- **Carry mark** (Aim mode): a 30° arc at the selected club's carry distance, centred on the golfer's aim. With no aim set, the arc faces the hole, or the nearest marker toward the hole when the pin is not the target.
+- **Carry mark** (Aim mode): a 30° arc at the selected club's carry distance, centred on the golfer's aim. With no aim set, the arc faces the hole, or the nearest marker toward the hole when the pin is not the target. Closing the aim banner (`oncourse-aim-mode-close`, or tapping Aim again) hides only that banner. The carry arc (`oncourse-aim-ring`), aim reticle (`oncourse-aim-target`), and aim path (`oncourse-aim-path`) stay on the map until the next **Record** (the new ball position), a long-press reset to the pin, or a hole change. Dismiss does not clear the aim.
+- **Open trace:** After Record, the solid line from the previous stroke to the current ball is drawn as soon as that ball is set — the next Live GPS fix, or a Manual map tap that places the pin somewhere other than the last stroke. It does not wait for another control or the next Record. `oncourse-track-live` marks that open end. A stale Manual pin still sitting on the last stroke does not draw it.
 - **Plan shot** via rail tiles → bottom sheets for club, lie, and aim. Choosing a club opens the lie sheet next, including a mid-hole club change. Dismissing the club sheet without a choice leaves lie closed. Record stays a separate tap. GPS runs on Record only.
 - **Shots sheet** (`oncourse-shots-sheet`) lists `oncourse-shot-row-{n}`; overflow menu holds Concede / Finish ([CRSE-003](../../stories/CRSE/CRSE-003-penalties-mulligans-concede.md)).
 - Badges: stand-in yards, line-only, map download (`oncourse-map-download`).
@@ -109,8 +110,10 @@ Simulator tier table: [Wireframe_OnCourse-Simulator.md](./Wireframe_OnCourse-Sim
 | Catalog course pick | Hole pars, 9/18 count, marker layout when coords exist |
 | Par chip | Updates hole row when score row exists |
 | Aim wedge | Stores aim on next `ShotRecord` (L/center/R) |
+| Close aim banner | Banner hides. Carry arc, reticle, and aim path stay until Record |
+| Set ball after Record | Live GPS fix or Manual tap draws `oncourse-track-live` from the last stroke immediately |
 | Club chosen | Sets the club, then opens the lie sheet (`oncourse-lie-sheet`), including mid-hole. On the first-shot setup strip, a club choice advances to the lie step instead of stacking a second sheet. Dismissing the club sheet without a choice does not open lie. Record is unchanged until its own tap |
-| Record | GPS read → shot row + polyline; strokes = shot count |
+| Record | GPS or pin → shot row + polyline; strokes = shot count; aim overlay clears |
 | Penalty / mulligan / concede | Same as PRD CRSE-003 |
 | Hole number | Opens `oncourse-hole-sheet`: hole chips, plus **Finish Hole** / **Finish Round** and **Gimme** |
 | Finish hole (&lt; max) | From that sheet (or overflow): saves the last stroke at the set position, then next hole, lie **tee**, catalog par |
@@ -171,6 +174,11 @@ flowchart TD
 | Shot row | `oncourse-shot-row-{strokeNumber}` | `ListTile` |
 | Holing row subtitle (CRSE-043) | `oncourse-shot-row-{n}-finish` | "8 yds · Holed" |
 | Stroke track (CRSE-043) | `oncourse-track-stroke-{n}` | Numbered dot per stroke; holed track ends at the flag |
+| Open trace | `oncourse-track-live` | End of the solid line from the last stroke to the ball, drawn as soon as Live GPS or a Manual tap sets that ball |
+| Aim banner close | `oncourse-aim-mode-close` | Closes the aim banner. Does not clear the aim |
+| Aim carry arc | `oncourse-aim-ring` | Stays on the map after the banner closes, until Record |
+| Aim reticle | `oncourse-aim-target` | Stays on the map after the banner closes, until Record |
+| Aim path | `oncourse-aim-path` | Dashed ball→target. Stays on the map after the banner closes, until Record |
 | Stroke penalties (CRSE-046) | `oncourse-rail-penalty` (label "Pen · S{n}"), `oncourse-penalty-step-up/down`, `oncourse-track-penalty-{n}` | Penalties attach to the last recorded stroke ("Penalty · stroke n"); before the first stroke they stay on the hole. Stroke row adds "+n pen"; map dot gets a red "+n" badge. Lie list no longer has Penalty |
 | Edit stroke (CRSE-047) | `oncourse-edit-stroke-sheet`, `oncourse-edit-stroke-move`, `oncourse-edit-stroke-move-banner`, `oncourse-edit-stroke-move-cancel` (full map in [Wireframe_ShotEdit.md](./Wireframe_ShotEdit.md)) | Tap a stroke row on an open hole: bottom sheet with club, lie, aim, penalties, paced yards on the green (derived distance off it). Move on map closes the sheets, shows "Tap the new position for stroke n", moves the stroke on the next map tap, re-measures it and the stroke before, then reopens the sheet |
 | First-shot setup (CRSE-045) | `oncourse-setup-strip`, `oncourse-setup-step-ball` / `oncourse-setup-on-tee`, `oncourse-setup-step-club` / `oncourse-setup-club-chip-{id}` / `oncourse-setup-club-suggested` / `oncourse-setup-club-more`, `oncourse-setup-step-lie` / `oncourse-setup-lie-chip-{lie}`, `oncourse-setup-skip` | Non-modal strip above the dock on a hole with no strokes, once per hole per session: Ball (Manual only; the ball starts on the tee) → Club (suggested + 3 nearest + More) → Lie (Tee preselected). A club choice on the strip or from More advances to the lie step. Dismissing More without a choice stays on the club step. After the strip is gone, a club choice from the rail opens the lie sheet. Record is enabled throughout and saves the defaults in 1 tap |

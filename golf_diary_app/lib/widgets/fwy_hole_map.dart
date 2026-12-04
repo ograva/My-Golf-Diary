@@ -29,6 +29,7 @@ class FwyHoleScene {
     this.holedOut = false,
     this.holeOutYards,
     this.player,
+    this.liveBall,
     this.markers = const [],
     this.ball,
     this.aimTarget,
@@ -63,6 +64,12 @@ class FwyHoleScene {
   /// Yards for the segment that ends at `strokes[i + 1]`, or null.
   final List<int?> segmentYards;
   final Offset? player;
+
+  /// Ball after the last recorded stroke, once that position is known.
+  /// The stroke line ends here immediately — it does not wait for the next
+  /// Record. Null when the ball is still the last stroke (stale pin, or the
+  /// live fix has not moved).
+  final Offset? liveBall;
   final List<FwyMapMarker> markers;
 
   /// Ball the next shot is played from (aim ring and aim line origin).
@@ -206,6 +213,17 @@ class FwyHoleMap extends StatelessWidget {
             for (final m in scene.markers)
               marker('oncourse-map-marker-${m.id}', m.local,
                   const _SquareMarker()),
+            if (scene.liveBall != null)
+              marker('oncourse-track-live', scene.liveBall!,
+                  const SizedBox.shrink()),
+            if (scene.ball != null && scene.aimRingMeters != null)
+              marker('oncourse-aim-ring', scene.ball!, const SizedBox.shrink()),
+            if (scene.ball != null && scene.aimTarget != null)
+              marker(
+                'oncourse-aim-path',
+                Offset.lerp(scene.ball!, scene.aimTarget!, 0.5)!,
+                const SizedBox.shrink(),
+              ),
             if (scene.aimTarget != null)
               marker('oncourse-aim-target', scene.aimTarget!,
                   const _AimTargetMarker()),
@@ -332,12 +350,16 @@ class _FwyScenePainter extends CustomPainter {
       ..strokeWidth = 2.2
       ..style = PaintingStyle.stroke;
 
+    final liveEnd = scene.holedOut && scene.strokes.isNotEmpty
+        ? green
+        : scene.liveBall != null
+            ? _s(scene.liveBall!)
+            : scene.player != null
+                ? _s(scene.player!)
+                : null;
     final path = [
       for (final p in scene.strokes) _s(p),
-      if (scene.holedOut && scene.strokes.isNotEmpty)
-        green
-      else if (scene.player != null)
-        _s(scene.player!),
+      if (liveEnd != null) liveEnd,
     ];
     if (path.length < 2) {
       _dashed(canvas, tee, green, line);

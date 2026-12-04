@@ -1098,9 +1098,20 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
         ),
       ),
     );
-    if (picked != null && mounted) {
-      setState(() => _selectedClub = picked);
-      _loadTypicalYards(picked);
+    if (picked == null || !mounted) return;
+    // First-shot setup already continues club → lie on the strip. Everywhere
+    // else (including a mid-hole change) the lie sheet opens next. Dismissing
+    // this sheet without a choice does not open lie. Record stays its own tap.
+    final openLieSheet = !_setupActive;
+    setState(() {
+      _selectedClub = picked;
+      if (!openLieSheet) _setupStep = 2;
+    });
+    _loadTypicalYards(picked);
+    if (openLieSheet) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_openLieSheet());
+      });
     }
   }
 
@@ -2863,10 +2874,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
         ActionChip(
           key: const ValueKey('oncourse-setup-club-more'),
           label: const Text('More'),
-          onPressed: () async {
-            await _openClubSheet();
-            if (mounted && _setupActive) setState(() => _setupStep = 2);
-          },
+          onPressed: () => unawaited(_openClubSheet()),
         ),
       ]);
     } else {

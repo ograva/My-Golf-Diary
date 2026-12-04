@@ -96,6 +96,7 @@ Settings override **Match skill tier** per MGDV-202.
 | :--- | :--- |
 | Simulator chip | `_simulator = true`; pin stream off; distance line removed |
 | Par chip | Updates hole row when score row exists |
+| Club chosen | Sets the club and opens the lie sheet. Dismissing the club sheet without a choice leaves lie closed. Record stays a separate tap |
 | Record | Inserts shot with typed yards when field shown/filled; **no** lat/lon. Strokes = shot count (Architecture §5.2). Optional note stored on shot metadata when schema supports; else diary cross-link future |
 | Yards empty | If tier requires yards, block record + inline error |
 | Penalty / mulligan / concede | Same as [Wireframe_OnCourse.md](./Wireframe_OnCourse.md) §5 |

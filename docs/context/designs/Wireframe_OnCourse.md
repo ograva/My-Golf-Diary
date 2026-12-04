@@ -40,7 +40,7 @@ Full-bleed `FwyHoleMap` under scrim overlays. **Top gradient band** (`oncourse-t
 - **Map** is always the body in FWY mode (`oncourse-map-background`). Overlays use `fwyOverlayText` / `fwySurface` ([`fwy_overlays.dart`](../../../golf_diary_app/lib/widgets/fwy_overlays.dart)).
 - Manual GPS with no confirmed pin shows `oncourse-manual-hint` (“Tap the map where your ball is”) about three rows above the tee marker (`oncourse-tee-marker`), clear of the triangle.
 - **Carry mark** (Aim mode): a 30° arc at the selected club's carry distance, centred on the golfer's aim. With no aim set, the arc faces the hole, or the nearest marker toward the hole when the pin is not the target.
-- **Plan shot** via rail tiles → bottom sheets for club/lie/aim; GPS on Record only.
+- **Plan shot** via rail tiles → bottom sheets for club, lie, and aim. Choosing a club opens the lie sheet next, including a mid-hole club change. Dismissing the club sheet without a choice leaves lie closed. Record stays a separate tap. GPS runs on Record only.
 - **Shots sheet** (`oncourse-shots-sheet`) lists `oncourse-shot-row-{n}`; overflow menu holds Concede / Finish ([CRSE-003](../../stories/CRSE/CRSE-003-penalties-mulligans-concede.md)).
 - Badges: stand-in yards, line-only, map download (`oncourse-map-download`).
 
@@ -109,6 +109,7 @@ Simulator tier table: [Wireframe_OnCourse-Simulator.md](./Wireframe_OnCourse-Sim
 | Catalog course pick | Hole pars, 9/18 count, marker layout when coords exist |
 | Par chip | Updates hole row when score row exists |
 | Aim wedge | Stores aim on next `ShotRecord` (L/center/R) |
+| Club chosen | Sets the club, then opens the lie sheet (`oncourse-lie-sheet`), including mid-hole. On the first-shot setup strip, a club choice advances to the lie step instead of stacking a second sheet. Dismissing the club sheet without a choice does not open lie. Record is unchanged until its own tap |
 | Record | GPS read → shot row + polyline; strokes = shot count |
 | Penalty / mulligan / concede | Same as PRD CRSE-003 |
 | Hole number | Opens `oncourse-hole-sheet`: hole chips, plus **Finish Hole** / **Finish Round** and **Gimme** |
@@ -161,7 +162,8 @@ flowchart TD
 | Map download | `oncourse-map-download` | `LinearProgressIndicator` |
 | Aim left / center / right | `oncourse-aim-left` `oncourse-aim-center` `oncourse-aim-right` | `SegmentedButton` slots |
 | Par chips | `oncourse-par-chip-3` … `5` | `ChoiceChip` |
-| Club / lie | `oncourse-club-chip-{id}` `oncourse-lie-chip-{lie}` | `ChoiceChip` |
+| Club sheet | `oncourse-club-sheet`, `oncourse-club-sheet-chip-{id}`, `oncourse-club-recent-{id}` | Bottom sheet from the Club rail tile. A choice opens the lie sheet, except while the first-shot setup strip is up, where it advances that strip to lie |
+| Lie sheet | `oncourse-lie-sheet`, `oncourse-lie-chip-{lie}` | Bottom sheet from the Lie rail tile, and automatically after a club choice outside the setup strip |
 | Green lie: paced yards to hole (MGDV-6-016) | `oncourse-putt-distance-picker`, `oncourse-putt-distance-chip-{1,2,3,5,7,10,15,20}` (20 shows "20+"), `oncourse-putt-distance-custom-chip`, `oncourse-putt-distance-custom-field`, `oncourse-putt-distance-custom-save` | Scrollable `ChoiceChip` row above Record Shot; custom `AlertDialog` (1–99 yds) |
 | Record | `oncourse-record-shot-btn` | `FilledButton` |
 | Penalty / mulligan / concede / finish | `oncourse-penalty-1-btn` … `oncourse-finish-hole-btn` | `OutlinedButton` |
@@ -171,7 +173,7 @@ flowchart TD
 | Stroke track (CRSE-043) | `oncourse-track-stroke-{n}` | Numbered dot per stroke; holed track ends at the flag |
 | Stroke penalties (CRSE-046) | `oncourse-rail-penalty` (label "Pen · S{n}"), `oncourse-penalty-step-up/down`, `oncourse-track-penalty-{n}` | Penalties attach to the last recorded stroke ("Penalty · stroke n"); before the first stroke they stay on the hole. Stroke row adds "+n pen"; map dot gets a red "+n" badge. Lie list no longer has Penalty |
 | Edit stroke (CRSE-047) | `oncourse-edit-stroke-sheet`, `oncourse-edit-stroke-move`, `oncourse-edit-stroke-move-banner`, `oncourse-edit-stroke-move-cancel` (full map in [Wireframe_ShotEdit.md](./Wireframe_ShotEdit.md)) | Tap a stroke row on an open hole: bottom sheet with club, lie, aim, penalties, paced yards on the green (derived distance off it). Move on map closes the sheets, shows "Tap the new position for stroke n", moves the stroke on the next map tap, re-measures it and the stroke before, then reopens the sheet |
-| First-shot setup (CRSE-045) | `oncourse-setup-strip`, `oncourse-setup-step-ball` / `oncourse-setup-on-tee`, `oncourse-setup-step-club` / `oncourse-setup-club-chip-{id}` / `oncourse-setup-club-suggested` / `oncourse-setup-club-more`, `oncourse-setup-step-lie` / `oncourse-setup-lie-chip-{lie}`, `oncourse-setup-skip` | Non-modal strip above the dock on a hole with no strokes, once per hole per session: Ball (Manual only; the ball starts on the tee) → Club (suggested + 3 nearest + More) → Lie (Tee preselected). Record is enabled throughout and saves the defaults in 1 tap |
+| First-shot setup (CRSE-045) | `oncourse-setup-strip`, `oncourse-setup-step-ball` / `oncourse-setup-on-tee`, `oncourse-setup-step-club` / `oncourse-setup-club-chip-{id}` / `oncourse-setup-club-suggested` / `oncourse-setup-club-more`, `oncourse-setup-step-lie` / `oncourse-setup-lie-chip-{lie}`, `oncourse-setup-skip` | Non-modal strip above the dock on a hole with no strokes, once per hole per session: Ball (Manual only; the ball starts on the tee) → Club (suggested + 3 nearest + More) → Lie (Tee preselected). A club choice on the strip or from More advances to the lie step. Dismissing More without a choice stays on the club step. After the strip is gone, a club choice from the rail opens the lie sheet. Record is enabled throughout and saves the defaults in 1 tap |
 | Finish / Gimme (CRSE-044) | `oncourse-hole-sheet-finish`, `oncourse-hole-sheet-concede` | Tap the hole number (`on-course-hole-label`) to open `oncourse-hole-sheet`. **Finish Hole** (or **Finish Round**) and **Gimme** sit on that sheet, where Finish originally was. They are not on the always-visible dock: the peek row is the shots link only (36dp), plus the double-par Finish chip after that prompt is dismissed. Finish saves the last stroke from the set club, lie and ball position (paced yards on green); Gimme marks it given. Hidden while reviewing a finished hole. Overflow `oncourse-overflow-finish` / `oncourse-overflow-concede` do the same; SIM keeps `oncourse-finish-hole-btn` and `oncourse-concede-btn` on its own dock |
 | Read-only finished hole (CRSE-043) | `oncourse-review-banner`, `oncourse-back-to-play-btn`, `oncourse-delete-finish-stroke` | Banner + dock button replacing Record; delete the holing stroke to reopen |
 | Permission banner | `oncourse-location-banner` | `MaterialBanner` |

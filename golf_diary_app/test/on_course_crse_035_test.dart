@@ -214,7 +214,7 @@ void main() {
         isFalse);
   });
 
-  testWidgets('club sheet lists recent clubs and closes on one tap',
+  testWidgets('club sheet lists recent clubs and opens lie after a choice',
       (tester) async {
     await pumpOnCourse(tester);
     await selectSimulator(tester);
@@ -226,7 +226,12 @@ void main() {
     await settleSheet(tester);
     expect(key('oncourse-club-sheet'), findsOneWidget);
     expect(key('oncourse-club-recent-driver'), findsOneWidget);
+    Navigator.of(tester.element(key('oncourse-club-sheet'))).pop();
+    await settleSheet(tester);
+    expect(key('oncourse-lie-sheet'), findsNothing);
 
+    await tester.tap(key('oncourse-club-summary'));
+    await settleSheet(tester);
     final allChips = find.byWidgetPredicate((w) =>
         w.key is ValueKey<String> &&
         (w.key as ValueKey<String>)
@@ -239,14 +244,12 @@ void main() {
     await settleSheet(tester);
 
     expect(key('oncourse-club-sheet'), findsNothing);
+    expect(key('oncourse-lie-sheet'), findsOneWidget);
     expect(
         find.descendant(
             of: key('oncourse-club-summary'), matching: find.text(targetName)),
         findsOneWidget);
 
-    await tester.tap(key('oncourse-lie-summary'));
-    await settleSheet(tester);
-    expect(key('oncourse-lie-sheet'), findsOneWidget);
     await tester.tap(key('oncourse-lie-chip-rough'));
     await settleSheet(tester);
     expect(key('oncourse-lie-sheet'), findsNothing);

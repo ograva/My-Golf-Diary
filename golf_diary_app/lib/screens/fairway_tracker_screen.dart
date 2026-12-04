@@ -111,6 +111,9 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
   PinFix? _manualPin;
   bool _manualPinStale = false;
   bool _aimMode = false;
+
+  /// Aim graphics stay after the banner closes, until the next Record.
+  bool _aimHeld = false;
   FwyAimTarget _aimTarget = const FwyAimTarget.pin();
   bool _doubleParDismissed = false;
   final Map<String, double> _typicalYards = {};
@@ -200,8 +203,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     _fwyHoleKey = key;
     _manualPin = null;
     _manualPinStale = false;
-    _aimMode = false;
-    _aimTarget = const FwyAimTarget.pin();
+    _clearAim();
     _doubleParDismissed = false;
     _pack = null;
     final token = ++_packToken;
@@ -218,7 +220,10 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
       setState(() {
         _pack = pack;
         _packLoading = false;
-        _aimTarget = const FwyAimTarget.pin();
+        // A late pack must not wipe an aim the golfer already set.
+        if (!_aimMode && !_aimHeld) {
+          _aimTarget = const FwyAimTarget.pin();
+        }
       });
       if (pack != null) _precacheNextHole(course, hole, token);
     }, onError: (_) {
@@ -677,8 +682,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
         if (mounted) {
           setState(() {
             _puttDistanceYards = null;
-            _aimMode = false;
-            _aimTarget = const FwyAimTarget.pin();
+            _clearAim();
             if (manual) _manualPinStale = true;
           });
         }
@@ -802,8 +806,7 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     _puttDistanceYards = null;
     if (_holeNumber < holeCount) {
       setState(() {
-        _aimMode = false;
-        _aimTarget = const FwyAimTarget.pin();
+        _clearAim();
         _holeNumber += 1;
         _maxHole = _holeNumber;
         _lieType = 'tee';
@@ -1879,6 +1882,24 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
 
   double get _ringMeters => _clubYards() * kMetersPerYard;
 
+  void _clearAim() {
+    _aimMode = false;
+    _aimHeld = false;
+    _aimTarget = const FwyAimTarget.pin();
+  }
+
+  FwyAimTarget _suggestedAim(Offset ball, _FwyGeometry g) {
+    final radius = _ringMeters;
+    if ((g.green - ball).distance > radius) {
+      for (final m in _fwyMarkers(g)) {
+        if (((m.local - ball).distance - radius).abs() <= 15 * kMetersPerYard) {
+          return FwyAimTarget.marker(m.local, m.id);
+        }
+      }
+    }
+    return const FwyAimTarget.pin();
+  }
+
   void _toggleAimMode() {
     if (_aimMode) {
       setState(() => _aimMode = false);
@@ -1886,27 +1907,21 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     }
     final g = _fwyGeometry();
     final ball = _fwyBall(g);
-    final radius = _ringMeters;
-    var target = const FwyAimTarget.pin();
-    if ((g.green - ball).distance > radius) {
-      for (final m in _fwyMarkers(g)) {
-        if (((m.local - ball).distance - radius).abs() <= 15 * kMetersPerYard) {
-          target = FwyAimTarget.marker(m.local, m.id);
-          break;
-        }
-      }
-    }
     setState(() {
       _aimMode = true;
-      _aimTarget = target;
+      _aimHeld = true;
+      if (!_aimTarget.explicit) _aimTarget = _suggestedAim(ball, g);
     });
   }
 
+  /// Closes the aim banner. The reticle, path, and carry arc stay until Record.
+  void _dismissAim() {
+    if (!_aimMode) return;
+    setState(() => _aimMode = false);
+  }
+
   void _resetAim() {
-    setState(() {
-      _aimMode = false;
-      _aimTarget = const FwyAimTarget.pin();
-    });
+    setState(_clearAim);
   }
 
   void _onMapTap(_FwyGeometry g, Offset local, double pixelsPerMeter) {
@@ -2461,6 +2476,27 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
     // The live position only belongs on the hole being played.
     final playerFix =
         manual || review || _holeNumber < _maxHole ? null : _playerFix;
+    final playerLocal = playerFix == null || g.projection == null
+        ? null
+        : g.projection!.toLocal(playerFix.latitude, playerFix.longitude);
+    // Open trace: previous stroke → ball, as soon as that ball is set.
+    // Manual draws it when the pin is placed (not while it is still the
+    // stale last stroke). Live draws it when the GPS fix has moved.
+    Offset? liveBall;
+    if (!review &&
+        !track.holedOut &&
+        track.points.isNotEmpty &&
+        g.projection != null) {
+      final Offset? ballNow = manual
+          ? (_ballPin != null && !_manualPinStale
+              ? g.projection!.toLocal(_ballPin!.latitude, _ballPin!.longitude)
+              : null)
+          : playerLocal;
+      if (ballNow != null && (ballNow - track.points.last).distance >= 0.5) {
+        liveBall = ballNow;
+      }
+    }
+    final showAim = !review && _movingShot == null && (_aimMode || _aimHeld);
     final scene = FwyHoleScene(
       tee: g.tee,
       green: g.green,
@@ -2471,15 +2507,14 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
       segmentYards: track.segmentYards,
       holedOut: track.holedOut,
       holeOutYards: track.holeOutYards,
-      player: playerFix == null || g.projection == null
-          ? null
-          : g.projection!.toLocal(playerFix.latitude, playerFix.longitude),
+      player: playerLocal,
+      liveBall: liveBall,
       markers: markers,
-      ball: _aimMode ? ball : null,
-      aimTarget: _aimTarget.local,
-      aimRingMeters: _aimMode ? _ringMeters : null,
+      ball: showAim ? ball : null,
+      aimTarget: showAim ? _aimTarget.local : null,
+      aimRingMeters: showAim ? _ringMeters : null,
       aimRingFaint: ringFaint,
-      aimArcFocus: _aimMode ? arcFocus : null,
+      aimArcFocus: showAim ? arcFocus : null,
       manualPin: manual && !review && _ballPin != null
           ? g.projection!.toLocal(_ballPin!.latitude, _ballPin!.longitude)
           : null,
@@ -2527,9 +2562,9 @@ class FairwayTrackerScreenState extends State<FairwayTrackerScreen>
             actions: [
               IconButton(
                 key: const ValueKey('oncourse-aim-mode-close'),
-                tooltip: 'Aim at the pin',
+                tooltip: 'Close aim',
                 visualDensity: VisualDensity.compact,
-                onPressed: _resetAim,
+                onPressed: _dismissAim,
                 icon: const Icon(Icons.close),
               ),
             ],

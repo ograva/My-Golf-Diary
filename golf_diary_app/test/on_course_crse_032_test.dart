@@ -64,19 +64,35 @@ void main() {
 
     final aim = find.byKey(const ValueKey('oncourse-aim-summary'));
     expect(aim, findsOneWidget);
-    expect(find.descendant(of: aim, matching: find.text('Pin')), findsOneWidget);
+    expect(
+        find.descendant(of: aim, matching: find.text('Pin')), findsOneWidget);
 
     await tester.tap(aim);
     await tester.pump();
-    expect(find.byKey(const ValueKey('oncourse-aim-mode-banner')),
-        findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('oncourse-aim-mode-banner')), findsOneWidget);
     expect(find.byKey(const ValueKey('oncourse-aim-target')), findsNothing);
 
     await tester.tapAt(const Offset(60, 330));
     await tester.pump();
     expect(find.byKey(const ValueKey('oncourse-aim-target')), findsOneWidget);
+    expect(find.byKey(const ValueKey('oncourse-aim-path')), findsOneWidget);
+    expect(find.byKey(const ValueKey('oncourse-aim-ring')), findsOneWidget);
+    expect(find.descendant(of: aim, matching: find.text('Custom')),
+        findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('oncourse-aim-mode-close')));
+    await tester.pump();
     expect(
-        find.descendant(of: aim, matching: find.text('Custom')), findsOneWidget);
+        find.byKey(const ValueKey('oncourse-aim-mode-banner')), findsNothing);
+    expect(find.byKey(const ValueKey('oncourse-aim-target')), findsOneWidget,
+        reason: 'closing the aim banner keeps the reticle');
+    expect(find.byKey(const ValueKey('oncourse-aim-path')), findsOneWidget,
+        reason: 'closing the aim banner keeps the aim path');
+    expect(find.byKey(const ValueKey('oncourse-aim-ring')), findsOneWidget,
+        reason: 'closing the aim banner keeps the carry arc');
+    expect(find.descendant(of: aim, matching: find.text('Custom')),
+        findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('oncourse-record-shot-btn')));
     for (var i = 0; i < 4; i++) {
@@ -85,14 +101,19 @@ void main() {
       await tester.pump();
     }
     expect(find.byKey(const ValueKey('oncourse-aim-target')), findsNothing);
-    expect(find.byKey(const ValueKey('oncourse-aim-mode-banner')), findsNothing);
-    expect(find.descendant(of: aim, matching: find.text('Pin')), findsOneWidget);
+    expect(find.byKey(const ValueKey('oncourse-aim-path')), findsNothing);
+    expect(find.byKey(const ValueKey('oncourse-aim-ring')), findsNothing);
+    expect(
+        find.byKey(const ValueKey('oncourse-aim-mode-banner')), findsNothing);
+    expect(
+        find.descendant(of: aim, matching: find.text('Pin')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('oncourse-shots-peek')));
     await settleSheet(tester);
     expect(find.byKey(const ValueKey('oncourse-shot-row-1')), findsOneWidget);
     expect(find.textContaining('Aim left'), findsOneWidget);
-    Navigator.of(tester.element(find.byKey(const ValueKey('oncourse-shot-row-1'))))
+    Navigator.of(
+            tester.element(find.byKey(const ValueKey('oncourse-shot-row-1'))))
         .pop();
     await settleSheet(tester);
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -60,6 +61,38 @@ class _FixedPin implements PinDistanceClient {
 
   @override
   Stream<PinFix> watch() => Stream<PinFix>.value(fix);
+}
+
+/// Live GPS the test can move after Record without another UI action.
+class _MovingPin implements PinDistanceClient {
+  _MovingPin(this.fix);
+
+  PinFix fix;
+  StreamController<PinFix>? _controller;
+
+  @override
+  Future<PinFix?> current() async => fix;
+
+  @override
+  Stream<PinFix> watch() {
+    late StreamController<PinFix> controller;
+    controller = StreamController<PinFix>(
+      sync: true,
+      onListen: () {
+        _controller = controller;
+        controller.add(fix);
+      },
+      onCancel: () {
+        if (identical(_controller, controller)) _controller = null;
+      },
+    );
+    return controller.stream;
+  }
+
+  void move(PinFix next) {
+    fix = next;
+    _controller?.add(next);
+  }
 }
 
 void main() {
@@ -255,8 +288,7 @@ void main() {
     });
   });
 
-  testWidgets(
-      'FWY 390x844: full-bleed map, top rows, right rail, Record only',
+  testWidgets('FWY 390x844: full-bleed map, top rows, right rail, Record only',
       (tester) async {
     final tee = holeCoordinates(kCourse, 1)!;
     await pumpOnCourse(tester,
@@ -505,6 +537,8 @@ void main() {
     await settleDb(tester);
     expect(find.text('Shots this hole (1) ⌃'), findsOneWidget);
     expect(record().onPressed, isNull, reason: 'pin is stale after Record');
+    expect(key('oncourse-track-live'), findsNothing,
+        reason: 'a stale pin is still the last stroke');
     expect(key('oncourse-manual-hint'), findsOneWidget);
     final hint = tester.getRect(key('oncourse-manual-hint'));
     final teeMarker = tester.getRect(key('oncourse-tee-marker'));
@@ -517,9 +551,19 @@ void main() {
     await tester.tapAt(pin);
     await tester.pump();
     expect(record().onPressed, isNotNull, reason: 'same spot confirmed');
+    expect(key('oncourse-track-live'), findsNothing,
+        reason: 'confirming the same spot does not invent a segment');
 
     await tester.tapAt(const Offset(160, 380));
     await tester.pump();
+    expect(key('oncourse-track-live'), findsOneWidget,
+        reason: 'the trace from the last stroke is drawn when the pin is set');
+    expect(
+      (tester.getCenter(key('oncourse-track-live')) -
+              tester.getCenter(key('oncourse-track-stroke-1')))
+          .distance,
+      greaterThan(20),
+    );
     await tester.tap(key('oncourse-record-shot-btn'));
     await settleDb(tester);
     expect(find.text('Shots this hole (2) ⌃'), findsOneWidget);
@@ -530,6 +574,40 @@ void main() {
         find.descendant(
             of: key('oncourse-gps-badge'), matching: find.text('Manual')),
         findsOneWidget);
+  });
+
+  testWidgets('Live GPS draws the open trace as soon as the fix moves',
+      (tester) async {
+    final tee = holeCoordinates(kCourse, 1)!;
+    final pin = _MovingPin(PinFix(latitude: tee.teeLat, longitude: tee.teeLon));
+    await pumpOnCourse(tester, course: kCourse, pinDistance: pin);
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+      if (key('on-course-distance-to-hole').evaluate().isNotEmpty) break;
+    }
+    expect(key('on-course-distance-to-hole'), findsOneWidget);
+
+    await tester.tap(key('oncourse-record-shot-btn'));
+    await settleDb(tester);
+    expect(find.text('Shots this hole (1) ⌃'), findsOneWidget);
+    expect(key('oncourse-track-live'), findsNothing,
+        reason: 'the fix is still the recorded stroke');
+
+    pin.move(PinFix(
+      latitude: (tee.teeLat + tee.greenLat) / 2,
+      longitude: (tee.teeLon + tee.greenLon) / 2,
+    ));
+    await tester.pump();
+    expect(key('oncourse-track-live'), findsOneWidget,
+        reason: 'the trace is drawn on the GPS update, before another action');
+    expect(
+      (tester.getCenter(key('oncourse-track-live')) -
+              tester.getCenter(key('oncourse-track-stroke-1')))
+          .distance,
+      greaterThan(20),
+    );
   });
 
   testWidgets('Edit stroke: Move on map re-measures and reopens the sheet',

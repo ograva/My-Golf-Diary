@@ -126,6 +126,8 @@ class FlightSnapshot {
         'scoring_format': format,
         'status': status,
         'players': [for (final player in players) player.toMap()],
+        // Firestore rules check write access against this list (MGDV-6-015).
+        'member_uids': [for (final player in players) player.playerId],
       };
 
   static FlightSnapshot fromMap(Map<String, dynamic> map) {

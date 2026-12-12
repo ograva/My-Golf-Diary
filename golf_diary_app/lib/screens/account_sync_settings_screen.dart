@@ -81,6 +81,91 @@ class _AccountSyncSettingsScreenState extends State<AccountSyncSettingsScreen> {
     await store.refresh();
   }
 
+  /// SYNC-010: current password, then the new one twice.
+  Future<void> _changePassword() async {
+    final current = TextEditingController();
+    final next = TextEditingController();
+    final repeat = TextEditingController();
+    String? error;
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Change password'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                key: const Key('account-password-current'),
+                controller: current,
+                obscureText: true,
+                autofillHints: const [AutofillHints.password],
+                decoration:
+                    const InputDecoration(labelText: 'Current password'),
+              ),
+              TextField(
+                key: const Key('account-password-new'),
+                controller: next,
+                obscureText: true,
+                autofillHints: const [AutofillHints.newPassword],
+                decoration: const InputDecoration(labelText: 'New password'),
+              ),
+              TextField(
+                key: const Key('account-password-repeat'),
+                controller: repeat,
+                obscureText: true,
+                autofillHints: const [AutofillHints.newPassword],
+                decoration:
+                    const InputDecoration(labelText: 'New password again'),
+              ),
+              if (error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  error!,
+                  style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              key: const Key('account-password-save'),
+              onPressed: () async {
+                if (next.text != repeat.text) {
+                  setDialogState(() => error = 'New passwords do not match.');
+                  return;
+                }
+                final err =
+                    await AccountAuthController.instance.changePassword(
+                  currentPassword: current.text,
+                  newPassword: next.text,
+                );
+                if (err != null) {
+                  setDialogState(() => error = err);
+                  return;
+                }
+                if (ctx.mounted) Navigator.of(ctx).pop(true);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    current.dispose();
+    next.dispose();
+    repeat.dispose();
+    if (changed == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Password changed.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = AccountAuthController.instance.session;
@@ -127,6 +212,15 @@ class _AccountSyncSettingsScreenState extends State<AccountSyncSettingsScreen> {
                       );
                     },
                     child: const Text('Send verification email'),
+                  ),
+                ],
+                if (session.isDurableAccount &&
+                    session.isEmailPasswordAccount) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    key: const Key('account-settings-change-password'),
+                    onPressed: _changePassword,
+                    child: const Text('Change password'),
                   ),
                 ],
                 const Divider(height: 32),

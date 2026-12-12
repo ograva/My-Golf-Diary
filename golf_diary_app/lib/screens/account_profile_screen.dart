@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/account_auth_controller.dart';
+import '../services/local_database_service.dart';
 import '../widgets/account_login_sheet.dart';
 import '../widgets/golfer_avatar_circle.dart';
 
@@ -55,6 +56,78 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
     Navigator.of(context).pop();
   }
 
+  Future<bool> _confirm({
+    required String title,
+    required String body,
+    required String confirmLabel,
+    required Key confirmKey,
+    required Key cancelKey,
+    String cancelLabel = 'Cancel',
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+            key: cancelKey,
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(cancelLabel),
+          ),
+          FilledButton(
+            key: confirmKey,
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
+  /// SYNC-009: delete the account and its cloud diary, then optionally erase
+  /// this device in a separate confirm.
+  Future<void> _deleteAccount() async {
+    final deleteIt = await _confirm(
+      title: 'Delete account?',
+      body: 'This deletes your account and the diary saved in the cloud. '
+          'It cannot be undone. The diary on this device stays unless you '
+          'erase it next.',
+      confirmLabel: 'Delete account',
+      confirmKey: const Key('account-profile-delete-confirm'),
+      cancelKey: const Key('account-profile-delete-cancel'),
+    );
+    if (!deleteIt || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final err = await AccountAuthController.instance.deleteAccount();
+    if (!mounted) return;
+    if (err != null) {
+      messenger.showSnackBar(SnackBar(content: Text(err)));
+      return;
+    }
+    final erase = await _confirm(
+      title: 'Erase diary on this device?',
+      body: 'Your account is deleted. Rounds, range sessions, clubs and diary '
+          'notes on this device are still here. Erase them too?',
+      confirmLabel: 'Erase diary on this device',
+      cancelLabel: 'Keep on this device',
+      confirmKey: const Key('account-profile-erase-local'),
+      cancelKey: const Key('account-profile-keep-local'),
+    );
+    if (erase) await LocalDatabaseService.instance.eraseDeviceDiary();
+    messenger.showSnackBar(SnackBar(
+      content: Text(erase
+          ? 'Account deleted and this device erased.'
+          : 'Account deleted. Your diary is still on this device.'),
+    ));
+    if (mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = AccountAuthController.instance.session;
@@ -92,6 +165,15 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
             FilledButton(
               onPressed: _signOut,
               child: const Text('Sign out'),
+            ),
+            const SizedBox(height: 32),
+            TextButton(
+              key: const Key('account-profile-delete'),
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              onPressed: _deleteAccount,
+              child: const Text('Delete account'),
             ),
           ],
         ],

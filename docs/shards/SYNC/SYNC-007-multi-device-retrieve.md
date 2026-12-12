@@ -6,20 +6,22 @@
 | **Module** | SYNC — Cloud sync |
 | **Story Ref** | SYNC-007 |
 | **Priority** | High |
-| **Status** | Not Started |
+| **Status** | In Progress |
 | **Complexity** | L |
 | **Depends On** | SYNC-004, SYNC-006 |
 
 ## Description
 
-A second phone or the PWA, signed into the same Google or email account, should download and upload the diary. Today `kSyncTables` is only `clubs`, `shots`, `round_scores`, and `range_drills`. This shard adds `golf_rounds`, `practice_drills`, `range_sessions`, and the swing-diary tables to `syncFull`, with the same last-write-wins rules as SYNC-004. `golfer_profile` stays on the device. The snackbar should say how many local rows were replaced because the remote `updatedAtMs` was newer.
+A second phone or the PWA, signed into the same Google or email account, should download and upload the diary. `kSyncTables` already carries `clubs`, `shots`, `round_scores`, `range_drills`, and the swing-diary set (`kSwingDiarySyncTables`: `range_sessions`, `diary_context_notes`, `swing_diary_messages`, `range_evaluations`; commit `b5572e2`). **Remaining:** add `golf_rounds` (primary key `round_id`) and `practice_drills` to `syncFull`. Without `golf_rounds` a new device receives hole scores with no round header. Same LWW rules as SYNC-004, with the same last-write-wins rules as SYNC-004. `golfer_profile` stays on the device. The snackbar should say how many local rows were replaced because the remote `updatedAtMs` was newer.
 
 ## Acceptance Criteria
 
+- [x] Swing-diary tables and `range_sessions` are in `kSyncTables` (`kSwingDiarySyncTables`).
+
 - [ ] After sign-in, sync pulls then pushes `clubs`, `shots`, `round_scores`, `golf_rounds`, `range_drills`, `practice_drills`, `range_sessions`, and swing-diary rows under `users/{uid}/...`.
-- [ ] `golfer_profile` is not in `kSyncTables`.
+- [x] `golfer_profile` is not in `kSyncTables`.
 - [ ] The success snackbar includes how many local rows were replaced. There is no per-row merge screen.
-- [ ] Sign-out keeps the on-device SQLite copy and stops further reads and writes for that account.
+- [x] Sign-out keeps the on-device SQLite copy and stops further reads and writes for that account.
 
 ## Test coverage
 

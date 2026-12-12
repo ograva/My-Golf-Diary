@@ -1,35 +1,86 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{userId}/{collection}/{docId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    function signedIn() {
+      return request.auth != null;
     }
 
-    // MGDV-5 — session-scoped caddy round channel (opaque channel id in QR).
-  match /caddy_round_channels/{channelId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null
+    match /users/{userId}/{collection}/{docId} {
+      allow read, write: if signedIn() && request.auth.uid == userId;
+    }
+
+    // MGDV-5: session-scoped caddy round channel (opaque channel id in QR).
+    // Fetch by id only (the id is the invite); listing the collection is denied.
+    match /caddy_round_channels/{channelId} {
+      function channel() {
+        return get(/databases/$(database)/documents/caddy_round_channels/$(channelId)).data;
+      }
+      function isParticipant() {
+        return signedIn() && (
+          channel().golfer_uid == request.auth.uid
+          || channel().get('caddy_uid', null) == request.auth.uid
+        );
+      }
+
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
         && request.resource.data.golfer_uid == request.auth.uid
+        && request.resource.data.channel_id == channelId
         && request.resource.data.status == 'pending';
-      allow update: if request.auth != null && (
-        resource.data.golfer_uid == request.auth.uid
-        || (
-          resource.data.status == 'pending'
-          && request.resource.data.status == 'active'
-          && request.resource.data.caddy_uid == request.auth.uid
-        )
-      );
+      allow update: if signedIn()
+        && request.resource.data.golfer_uid == resource.data.golfer_uid
+        && request.resource.data.channel_id == resource.data.channel_id
+        && (
+          // Golfer manages their own channel, but cannot reassign the caddy.
+          (resource.data.golfer_uid == request.auth.uid
+            && request.resource.data.get('caddy_uid', null) == resource.data.get('caddy_uid', null))
+          // Caddy redeems once: pending -> active, unexpired, binding their own uid.
+          || (resource.data.status == 'pending'
+            && resource.data.get('caddy_uid', null) == null
+            && request.resource.data.status == 'active'
+            && request.resource.data.caddy_uid == request.auth.uid
+            && (resource.data.expires_at_ms == 0
+              || request.time.toMillis() <= resource.data.expires_at_ms))
+        );
+
+      // Events: only the golfer and the bound caddy can read or write.
       match /events/{eventId} {
-        allow read: if request.auth != null;
-        // v1: write guarded by possession of channel id (deploy hardened rules before prod).
-        allow create: if request.auth != null;
+        allow read: if isParticipant();
+        allow create, update: if isParticipant()
+          && (channel().golfer_uid == request.auth.uid || channel().status == 'active');
       }
     }
 
-    // MGDV-602 — flight cards. Possession of the opaque flight id is the invite.
+    // MGDV-602: flight cards. Possession of the opaque flight id is the invite.
+    // Fetch by id only; writes need membership (member_uids), joins add only yourself.
     match /flights/{flightId} {
-      allow read: if request.auth != null;
-      allow create, update: if request.auth != null;
+      function members(data) {
+        return data.get('member_uids', []);
+      }
+
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.host_uid == request.auth.uid
+        && request.resource.data.flight_id == flightId
+        && members(request.resource.data) == [request.auth.uid]
+        && request.resource.data.players.size() <= 4;
+      allow update: if signedIn()
+        && request.resource.data.host_uid == resource.data.host_uid
+        && request.resource.data.flight_id == resource.data.flight_id
+        && request.resource.data.players.size() <= 4
+        && members(request.resource.data).hasAll(members(resource.data))
+        && (
+          // Existing member: membership unchanged.
+          (request.auth.uid in members(resource.data)
+            && members(request.resource.data).size() == members(resource.data).size())
+          // Joining: add exactly yourself.
+          || (!(request.auth.uid in members(resource.data))
+            && members(request.resource.data).toSet()
+                 == members(resource.data).toSet().union([request.auth.uid].toSet())
+            && members(request.resource.data).size() == members(resource.data).size() + 1)
+        );
     }
   }
 }

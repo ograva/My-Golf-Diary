@@ -100,6 +100,14 @@ flowchart TD
 
 ---
 
+## Branches
+
+- **`staging`** is the default branch. Feature branches start from it, and pull requests target it.
+- **`main`** is the release branch. Only merge `staging` into `main` to cut a release. Pushes to `main` that touch `golf_diary_app/**` publish the PWA to GitHub Pages (`.github/workflows/publish-pwa.yml`).
+- Never commit directly to `main`.
+
+---
+
 ## Publish skills
 
 | Skill | Use when |

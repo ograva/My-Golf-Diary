@@ -128,6 +128,9 @@ class CloudSyncService {
     return ReplaceResult(refused: false, removed: removed, pulled: pulled);
   }
 
+  /// SYNC-009: removes this account's cloud diary. Local SQLite is untouched.
+  Future<void> deleteCloudDiary() => _store.deleteUserData(userId);
+
   Future<int> pullAll({bool applyTombstones = true}) async {
     if (!isAvailable) return 0;
     var applied = 0;

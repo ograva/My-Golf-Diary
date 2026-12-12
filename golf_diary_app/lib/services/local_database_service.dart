@@ -43,6 +43,15 @@ class LocalDatabaseService {
     await db?.close();
   }
 
+  /// SYNC-009: removes the whole diary database file on this device. The next
+  /// [database] call recreates it with the starter bag and seeded drills.
+  Future<void> eraseDeviceDiary() async {
+    final db = _database;
+    _database = null;
+    await db?.close();
+    await deleteDatabase(join(await getDatabasesPath(), _fileName));
+  }
+
   Future<Database> get database async {
     if (_database != null) return _database!;
     _database = await _initDB();

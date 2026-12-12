@@ -117,4 +117,12 @@ void main() {
     expect(ids, contains(custom.id));
     expect(ids, isNot(contains(seeded.id)));
   });
+
+  test('SYNC-009 erase removes the diary on this device', () async {
+    final roundId = await molaveRound();
+    expect(await db.getScoresForRound(roundId), isNotEmpty);
+    await db.eraseDeviceDiary();
+    expect(await db.getScoresForRound(roundId), isEmpty);
+    expect(await db.listRecentRounds(), isEmpty);
+  });
 }

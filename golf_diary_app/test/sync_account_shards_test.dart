@@ -231,6 +231,47 @@ void main() {
     });
   });
 
+  group('SYNC-009 delete account', () {
+    testWidgets('Delete account asks first and Cancel keeps the session',
+        (tester) async {
+      AccountAuthController.instance.debugSetSession(
+        const AccountSession(
+          uid: 'uid',
+          email: 'riley@example.com',
+          displayName: 'Riley Quinn',
+          photoUrl: null,
+          isAnonymous: false,
+          isEmailVerified: true,
+          primaryProviderId: 'google.com',
+        ),
+      );
+      await tester.pumpWidget(
+        const MaterialApp(home: AccountProfileScreen()),
+      );
+      await tester.tap(find.byKey(const Key('account-profile-delete')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('account-profile-delete-confirm')),
+          findsOneWidget);
+      expect(find.textContaining('The diary on this device stays'),
+          findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('account-profile-delete-cancel')));
+      await tester.pumpAndSettle();
+      expect(
+        AccountAuthController.instance.session.isDurableAccount,
+        isTrue,
+      );
+    });
+
+    test('deleteCloudDiary removes only that uid', () async {
+      final remote = MemoryDiaryRemote();
+      await remote.setDocument('uid', 'clubs', 'driver', {'id': 'driver'});
+      await remote.setDocument('other', 'clubs', 'driver', {'id': 'driver'});
+      await CloudSyncService(userId: 'uid', remote: remote).deleteCloudDiary();
+      expect(remote.docs.keys, ['other/clubs/driver']);
+    });
+  });
+
   group('SYNC-010', () {
     testWidgets('settings lists cloud status and the local skill profile',
         (tester) async {
@@ -271,6 +312,33 @@ void main() {
       await _pumpSettings(tester);
       expect(find.text('Signed in: blake@example.com'), findsOneWidget);
       expect(find.text('Send verification email'), findsOneWidget);
+    });
+
+    testWidgets('email account can open Change password; mismatch is caught',
+        (tester) async {
+      AccountAuthController.instance.debugSetSession(
+        const AccountSession(
+          uid: 'uid',
+          email: 'blake@example.com',
+          displayName: 'Blake',
+          photoUrl: null,
+          isAnonymous: false,
+          isEmailVerified: true,
+          primaryProviderId: 'password',
+        ),
+      );
+      await _pumpSettings(tester);
+      await tester.tap(find.byKey(const Key('account-settings-change-password')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.byKey(const Key('account-password-current')), 'old-pass');
+      await tester.enterText(
+          find.byKey(const Key('account-password-new')), 'new-pass-1');
+      await tester.enterText(
+          find.byKey(const Key('account-password-repeat')), 'new-pass-2');
+      await tester.tap(find.byKey(const Key('account-password-save')));
+      await tester.pumpAndSettle();
+      expect(find.text('New passwords do not match.'), findsOneWidget);
     });
 
     testWidgets('Google account does not show a password action',

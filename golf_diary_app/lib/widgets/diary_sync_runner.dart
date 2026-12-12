@@ -70,7 +70,8 @@ Future<void> runDiarySync(
   messenger.showSnackBar(
     SnackBar(
       content:
-          Text('Synced ${result.pulled} down, ${result.pushed} up.$failure'),
+          Text(
+              'Updated ${result.pulled} rows on this device, uploaded ${result.pushed}.$failure'),
     ),
   );
 }

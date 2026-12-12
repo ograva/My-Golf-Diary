@@ -133,11 +133,15 @@ void main() {
       );
     });
 
-    test('profile, rounds, drills, and diary opt-in are not in kSyncTables yet',
-        () {
+    test('rounds and practice drills sync; rounds pull before hole rows', () {
+      expect(kSyncTables, containsAll(['golf_rounds', 'practice_drills']));
+      expect(kSyncTables.indexOf('golf_rounds'),
+          lessThan(kSyncTables.indexOf('round_scores')));
+      expect(syncKeyColumn('golf_rounds'), 'round_id');
+    });
+
+    test('profile and diary opt-in stay on the device', () {
       expect(kSyncTables, isNot(contains('golfer_profile')));
-      expect(kSyncTables, isNot(contains('golf_rounds')));
-      expect(kSyncTables, isNot(contains('practice_drills')));
       expect(kSyncTables, isNot(contains('diary_settings')));
     });
   });

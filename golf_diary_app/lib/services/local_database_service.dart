@@ -2047,7 +2047,7 @@ class LocalDatabaseService {
     for (final table in kSyncTables) {
       final rows = await db.query(
         table,
-        columns: ['id'],
+        columns: [syncKeyColumn(table)],
         where: 'deleted = 0',
         limit: 1,
       );
@@ -2080,13 +2080,14 @@ class LocalDatabaseService {
     await db.transaction((txn) async {
       for (final table in kSyncTables) {
         final keep = remoteIds[table] ?? const <String>{};
-        final local = await txn.query(table, columns: ['id']);
+        final key = syncKeyColumn(table);
+        final local = await txn.query(table, columns: [key]);
         for (final row in local) {
-          final id = row['id'] as String?;
+          final id = row[key] as String?;
           if (id == null || keep.contains(id)) continue;
           removed += await txn.delete(
             table,
-            where: 'id = ?',
+            where: '$key = ?',
             whereArgs: [id],
           );
         }
@@ -2108,8 +2109,8 @@ class LocalDatabaseService {
         await db.update(
           table,
           {'updated_at_ms': now},
-          where: 'id = ?',
-          whereArgs: [row['id']],
+          where: '${syncKeyColumn(table)} = ?',
+          whereArgs: [row[syncKeyColumn(table)]],
         );
         prepared.add({...row, 'updated_at_ms': now});
       } else {
@@ -2121,14 +2122,16 @@ class LocalDatabaseService {
 
   Future<void> markSynced(String table, String id) async {
     final db = await database;
-    await db.update(table, {'is_synced': 1}, where: 'id = ?', whereArgs: [id]);
+    await db.update(table, {'is_synced': 1},
+        where: '${syncKeyColumn(table)} = ?', whereArgs: [id]);
   }
 
   Future<void> finishPush(
       String table, String id, Map<String, dynamic> row) async {
     if (readDeleted(row)) {
       final db = await database;
-      await db.delete(table, where: 'id = ?', whereArgs: [id]);
+      await db.delete(table,
+          where: '${syncKeyColumn(table)} = ?', whereArgs: [id]);
       return;
     }
     await markSynced(table, id);
@@ -2156,8 +2159,9 @@ class LocalDatabaseService {
     final id = remote['id'] as String?;
     if (id == null || id.isEmpty) return false;
     final db = await database;
+    final key = syncKeyColumn(table);
     final localRows =
-        await db.query(table, where: 'id = ?', whereArgs: [id], limit: 1);
+        await db.query(table, where: '$key = ?', whereArgs: [id], limit: 1);
     final remoteUpdated = readUpdatedAtMs(remote);
     final action = decideMerge(
       localExists: localRows.isNotEmpty,
@@ -2170,7 +2174,7 @@ class LocalDatabaseService {
 
     if (readDeleted(remote)) {
       if (localRows.isEmpty) return false;
-      await db.delete(table, where: 'id = ?', whereArgs: [id]);
+      await db.delete(table, where: '$key = ?', whereArgs: [id]);
       if (table == 'round_scores') {
         final roundId = localRows.first['round_id'] as String?;
         if (roundId != null) await _retireRoundWithoutHoles(db, roundId);
@@ -2179,6 +2183,12 @@ class LocalDatabaseService {
     }
 
     final row = _sqliteRow(table, remote, remoteUpdated);
+    row[key] = id;
+    if (localRows.isNotEmpty) {
+      for (final column in kLocalOnlySyncColumns[table] ?? const <String>[]) {
+        row[column] = localRows.first[column];
+      }
+    }
     if (table == 'range_drills' && localRows.isNotEmpty) {
       if (!remote.containsKey('drill_id')) {
         row['drill_id'] = localRows.first['drill_id'];
@@ -2628,6 +2638,36 @@ class LocalDatabaseService {
       'conceded',
       'final_score',
       'round_finished_at_ms',
+      'is_synced',
+      'updated_at_ms',
+      'deleted',
+    ],
+    'golf_rounds': [
+      'round_id',
+      'course_name',
+      'started_at_ms',
+      'completed_at_ms',
+      'scoring_format',
+      'molave_double_eagle_pts',
+      'paid_mulligan_fee_php',
+      'course_rating',
+      'slope_rating',
+      'attested_at_ms',
+      'attested_by_name',
+      'attested_role',
+      'edited_after_attest_count',
+      'is_synced',
+      'updated_at_ms',
+      'deleted',
+    ],
+    'practice_drills': [
+      'id',
+      'title',
+      'category',
+      'short_description',
+      'steps_json',
+      'recommended_clubs',
+      'is_custom',
       'is_synced',
       'updated_at_ms',
       'deleted',

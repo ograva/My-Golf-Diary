@@ -151,7 +151,7 @@ class CloudSyncService {
       final ids = <String>{};
       for (final row in rows) {
         if (readDeleted(row)) continue;
-        final id = row['id'] as String?;
+        final id = (row['id'] ?? row[syncKeyColumn(table)]) as String?;
         if (id == null || id.isEmpty) continue;
         ids.add(id);
         liveCount += 1;
@@ -178,10 +178,13 @@ class CloudSyncService {
     var pushed = 0;
     var failed = 0;
     for (final row in rows) {
-      final id = row['id'] as String;
+      final id = row[syncKeyColumn(table)] as String;
       final updatedAt = readUpdatedAtMs(row);
+      final localOnly = kLocalOnlySyncColumns[table] ?? const <String>[];
       final payload = <String, dynamic>{
-        ...row,
+        for (final entry in row.entries)
+          if (!localOnly.contains(entry.key)) entry.key: entry.value,
+        'id': id,
         'updated_at_ms': updatedAt,
         'updatedAtMs': updatedAt,
         'deleted': readDeleted(row),

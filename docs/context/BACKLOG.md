@@ -61,7 +61,7 @@ Every file under `docs/stories/` except `README.md` (54 stories).
 | SYNC-004 | [SYNC-004](../shards/SYNC/SYNC-004-lww-merge.md) | Completed |
 | SYNC-005 | [SYNC-005](../shards/SYNC/SYNC-005-account-avatar-auth.md) | Completed |
 | SYNC-006 | [SYNC-005](../shards/SYNC/SYNC-005-account-avatar-auth.md) | Completed |
-| SYNC-007 | [SYNC-007](../shards/SYNC/SYNC-007-multi-device-retrieve.md) | In Progress |
+| SYNC-007 | [SYNC-007](../shards/SYNC/SYNC-007-multi-device-retrieve.md) | Completed |
 | SYNC-008 | [SYNC-008](../shards/SYNC/SYNC-008-account-linking.md) | Completed |
 | SYNC-009 | [SYNC-009](../shards/SYNC/SYNC-009-profile-screen.md) | In Progress |
 | SYNC-010 | [SYNC-010](../shards/SYNC/SYNC-010-sync-settings.md) | In Progress |
@@ -139,14 +139,13 @@ Ship order: **MGDV-2** first (done), then **MGDV-3** / **MGDV-4** / **MGDV-5**. 
 | SYNC-003 | Anonymous identity | SYNC | High | Completed | S | SYNC-003 | [SYNC-003](../shards/SYNC/SYNC-003-anonymous-identity.md) |
 | SYNC-004 | Last-write-wins merge | SYNC | High | Completed | M | SYNC-004 | [SYNC-004](../shards/SYNC/SYNC-004-lww-merge.md) |
 | SYNC-005 | Account avatar and sign-in | SYNC | High | Completed | L | SYNC-005, SYNC-006 | [SYNC-005](../shards/SYNC/SYNC-005-account-avatar-auth.md) |
-| SYNC-007 | Multi-device retrieve | SYNC | High | In Progress | L | SYNC-007 | [SYNC-007](../shards/SYNC/SYNC-007-multi-device-retrieve.md) |
+| SYNC-007 | Multi-device retrieve | SYNC | High | Completed | L | SYNC-007 | [SYNC-007](../shards/SYNC/SYNC-007-multi-device-retrieve.md) |
 | SYNC-008 | Link anonymous data | SYNC | High | Completed | L | SYNC-008 | [SYNC-008](../shards/SYNC/SYNC-008-account-linking.md) |
 | SYNC-009 | Account profile | SYNC | High | In Progress | M | SYNC-009 | [SYNC-009](../shards/SYNC/SYNC-009-profile-screen.md) |
 | SYNC-010 | Sync settings | SYNC | High | In Progress | M | SYNC-010 | [SYNC-010](../shards/SYNC/SYNC-010-sync-settings.md) |
 
 ## Open work
 
-- **SYNC-007** — swing-diary tables and `range_sessions` already sync. Remaining: `golf_rounds` (top data-loss risk: hole scores arrive without a round) and `practice_drills`, plus the replaced-rows count in the snackbar. `golfer_profile` stays local.
 - **SYNC-009** — delete Firebase user and `users/{uid}` only, then an optional erase of this device. Needed for App Store / Play review once sign-in ships.
 - **SYNC-010** — Change password for email accounts. Verification email and Sync now already ship.
 - **CRSE-041** — pipeline and client cache are in the tree. Pack catalog coverage (owner upload for the remaining PH courses) is still open.

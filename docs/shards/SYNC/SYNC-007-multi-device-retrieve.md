@@ -6,7 +6,7 @@
 | **Module** | SYNC — Cloud sync |
 | **Story Ref** | SYNC-007 |
 | **Priority** | High |
-| **Status** | In Progress |
+| **Status** | Completed |
 | **Complexity** | L |
 | **Depends On** | SYNC-004, SYNC-006 |
 
@@ -18,14 +18,15 @@ A second phone or the PWA, signed into the same Google or email account, should 
 
 - [x] Swing-diary tables and `range_sessions` are in `kSyncTables` (`kSwingDiarySyncTables`).
 
-- [ ] After sign-in, sync pulls then pushes `clubs`, `shots`, `round_scores`, `golf_rounds`, `range_drills`, `practice_drills`, `range_sessions`, and swing-diary rows under `users/{uid}/...`.
+- [x] After sign-in, sync pulls then pushes `clubs`, `shots`, `round_scores`, `golf_rounds`, `range_drills`, `practice_drills`, `range_sessions`, and swing-diary rows under `users/{uid}/...`.
 - [x] `golfer_profile` is not in `kSyncTables`.
-- [ ] The success snackbar includes how many local rows were replaced. There is no per-row merge screen.
+- [x] The success snackbar includes how many local rows were replaced (`Updated N rows on this device, uploaded M.`). There is no per-row merge screen.
 - [x] Sign-out keeps the on-device SQLite copy and stops further reads and writes for that account.
 
 ## Test coverage
 
 - [x] **Unit/widget:** `test/sync_account_shards_test.dart` group `SYNC-007` locks the current four-table set and asserts `golfer_profile` stays out. Replace the “not yet included” expectations when the extra tables join `kSyncTables`. Sign-out keeping SQLite is covered by the profile confirm copy in the SYNC-009 test (local rows are not deleted on sign-out).
+- [x] **Two-device unit tests:** `test/sync_round_and_drill_test.dart` (round settings, no placeholder overwrite, device-only columns, custom and deleted drills).
 - [ ] **Integration (if needed):** Two clients, one uid, after the table expansion: device B sees a round and a range session pushed by device A, including a tombstone.
 - [ ] **Keys:** Snackbar has no new key. Sync entry remains `account-menu-sync` and `account-settings-sync-now`.
 

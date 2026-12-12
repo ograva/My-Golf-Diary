@@ -19,14 +19,14 @@ Every file under `docs/stories/` except `README.md` (54 stories).
 | CRSE-003 | [CRSE-035](../shards/CRSE/CRSE-035-compact-on-course-layout.md), [CRSE-036](../shards/CRSE/CRSE-036-fwy-map-background-shell.md) | Completed |
 | CRSE-004 | [CRSE-036](../shards/CRSE/CRSE-036-fwy-map-background-shell.md) | Completed |
 | CRSE-005 | [CRSE-021](../shards/CRSE/CRSE-021-live-yards-to-pin.md) | Completed |
-| CRSE-006 | [CRSE-036](../shards/CRSE/CRSE-036-fwy-map-background-shell.md), [CRSE-041](../shards/CRSE/CRSE-041-map-pack-pipeline.md) | Completed / In Progress |
+| CRSE-006 | [CRSE-036](../shards/CRSE/CRSE-036-fwy-map-background-shell.md), [CRSE-041](../shards/CRSE/CRSE-041-map-pack-pipeline.md) | Completed |
 | CRSE-007 | [CRSE-031](../shards/CRSE/CRSE-031-simulator-post-shot-logging.md), [CRSE-035](../shards/CRSE/CRSE-035-compact-on-course-layout.md) | Completed |
 | CRSE-008 | [CRSE-032](../shards/CRSE/CRSE-032-course-plan-aim-record.md) | Completed |
 | CRSE-009 | [CRSE-033](../shards/CRSE/CRSE-033-map-satellite-hud-markers.md), [CRSE-036](../shards/CRSE/CRSE-036-fwy-map-background-shell.md) | Completed |
 | CRSE-011 | [CRSE-034](../shards/CRSE/CRSE-034-unmapped-tabular-map-fallback.md), [CRSE-036](../shards/CRSE/CRSE-036-fwy-map-background-shell.md) | Completed |
 | CRSE-035 | [CRSE-035](../shards/CRSE/CRSE-035-compact-on-course-layout.md) | Completed |
 | CRSE-036 | [CRSE-036](../shards/CRSE/CRSE-036-fwy-map-background-shell.md) | Completed |
-| CRSE-041 | [CRSE-041](../shards/CRSE/CRSE-041-map-pack-pipeline.md) | In Progress |
+| CRSE-041 | [CRSE-041](../shards/CRSE/CRSE-041-map-pack-pipeline.md) | Completed |
 | MGDV-201 | [MGDV-201](../shards/MGDV/MGDV-201-onboarding-starter-wizard.md) | Completed |
 | MGDV-202 | [MGDV-202](../shards/MGDV/MGDV-202-golfer-profile-skill-tier.md) | Completed |
 | MGDV-203 | [MGDV-203](../shards/MGDV/MGDV-203-range-bag-progressive-disclosure.md) | Completed |
@@ -97,7 +97,7 @@ Ship order: **MGDV-2** first (done), then **MGDV-3** / **MGDV-4** / **MGDV-5**. 
 | CRSE-034 | Unmapped scoring fallback | CRSE | High | Completed | M | CRSE-011 | [CRSE-034](../shards/CRSE/CRSE-034-unmapped-tabular-map-fallback.md) |
 | CRSE-035 | SIM compact layout | CRSE | High | Completed | L | CRSE-001, CRSE-002, CRSE-003, CRSE-007, CRSE-008, CRSE-035 | [CRSE-035](../shards/CRSE/CRSE-035-compact-on-course-layout.md) |
 | CRSE-036 | FWY map-background shell | CRSE | High | Completed | L | CRSE-001–004, CRSE-006, CRSE-009, CRSE-011, CRSE-036 | [CRSE-036](../shards/CRSE/CRSE-036-fwy-map-background-shell.md) |
-| CRSE-041 | OSM map pack pipeline | CRSE | Medium | In Progress | M | CRSE-006, CRSE-009, CRSE-041 | [CRSE-041](../shards/CRSE/CRSE-041-map-pack-pipeline.md) |
+| CRSE-041 | OSM map pack pipeline | CRSE | Medium | Completed | M | CRSE-006, CRSE-009, CRSE-041 | [CRSE-041](../shards/CRSE/CRSE-041-map-pack-pipeline.md) |
 | CRSE-042 | Round Out/In and hole score chip | CRSE | High | Completed | S | CRSE-001, CRSE-004 | [CRSE-042](../shards/CRSE/CRSE-042-round-split-hole-score.md) |
 | CRSE-043 | Stroke track and read-only finished holes | CRSE | High | Completed | M | CRSE-004, CRSE-006, CRSE-009 | [CRSE-043](../shards/CRSE/CRSE-043-stroke-track-review.md) |
 | CRSE-044 | Finish / Gimme at the set position; Pickup rename | CRSE | High | Completed | M | CRSE-004, CRSE-003 | [CRSE-044](../shards/CRSE/CRSE-044-finish-gimme-at-position.md) |
@@ -146,7 +146,7 @@ Ship order: **MGDV-2** first (done), then **MGDV-3** / **MGDV-4** / **MGDV-5**. 
 
 ## Open work
 
-- **CRSE-041** — pipeline and client cache are in the tree. Pack catalog coverage (owner upload for the remaining PH courses) is still open.
+- **CRSE-041 data upkeep** — all 17 course packs are live (`v1`). Owner: trace missing features in OSM for Wack Wack West/East, Cebu CC, Ayala Greenfield, then rebuild as `v2`; check 14 holes whose catalog par contradicts the surveyed length (Sherwood Hills, Villamor, Eagle Ridge, Camp Aguinaldo, Intramuros). List in the CRSE-041 shard § Pack status.
 - **RNGE-004** — 250k-token compaction in production prompts stays a known partial inside completed RNGE-023. No new shard.
 - **MGDV-501** — v1 pairing is completed. Remaining trust work moves to **MGDV-6-015** (player picker hardening, dispute, rules, redeem).
 - **MGDV-6 (pilot)** — Architecture **§5.0.2** + Eunice wireframes + Quinn [`TEST_PLAN_MGDV-6-pilot.md`](../testing/TEST_PLAN_MGDV-6-pilot.md) ready. **Athena:** implement **010 → 015** (docs-only handoff complete; no test `.dart` files yet).

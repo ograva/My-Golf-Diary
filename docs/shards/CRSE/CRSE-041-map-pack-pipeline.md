@@ -34,6 +34,14 @@ Produce the hole map packs that the full-screen Fairway map shows, without Googl
 
 All 17 surveyed courses: 305 holes, no missing images, attribution present.
 
+**Uploaded `v1`** (2026-12-15). Tee and green coordinates are in the app, and the packs are in the bucket:
+
+| Course | OSM / partial / generated holes |
+| :--- | :--- |
+| `ph-crse-beverly-place` | 18 / 0 / 0 |
+| `ph-crse-lakewood` | 18 / 0 / 0 |
+| `ph-crse-alabang-cc` | 2 / 12 / 4 |
+
 **Needs OSM tracing** (holes drawn with generated shapes; rebuild as `--version 2` after tracing):
 
 | Course | OSM / partial / generated holes | Generated parts |

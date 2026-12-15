@@ -29,6 +29,8 @@ from courses import VENUES_MD, load_courses
 
 OUT_DIR = Path(__file__).resolve().parent / "out" / "discover"
 
+# Centre comes from `out center` on the course itself. Overpass rejects
+# lat()/lon() inside `make` ("cannot have an input set").
 SCAN_QUERY = """[out:json][timeout:600];
 area["ISO3166-1"="PH"][admin_level=2]->.ph;
 (
@@ -36,6 +38,7 @@ area["ISO3166-1"="PH"][admin_level=2]->.ph;
   relation["leisure"="golf_course"](area.ph);
 )->.courses;
 foreach.courses->.c(
+  .c out center tags;
   .c map_to_area->.a;
   way["golf"="hole"](area.a)->.h;
   way["golf"="green"](area.a)->.g;
@@ -46,8 +49,6 @@ foreach.courses->.c(
     osm_type=c.u(type()),
     osm_id=c.u(id()),
     name=c.u(t["name"]),
-    lat=c.u(center(geom()).lat()),
-    lon=c.u(center(geom()).lon()),
     holes=h.count(ways),
     hole_refs=h.set(t["ref"]),
     greens=g.count(ways),
@@ -91,17 +92,33 @@ def venues() -> list[dict]:
 
 
 def scan_osm() -> list[dict]:
-    data = overpass.run(SCAN_QUERY)
-    out = []
+    data = overpass.run(SCAN_QUERY, timeout=620)
+    centers: dict[str, dict] = {}
+    counts: dict[str, dict] = {}
     for el in data.get("elements", []):
-        t = el.get("tags", {})
-        if not t.get("name"):
+        t = el.get("tags") or {}
+        if el.get("type") in ("way", "relation") and t.get("name"):
+            center = el.get("center") or {}
+            centers[str(el["id"])] = {
+                "osm": f"{el['type']}/{el['id']}",
+                "name": t["name"],
+                "lat": float(center.get("lat") or el.get("lat") or 0),
+                "lon": float(center.get("lon") or el.get("lon") or 0),
+            }
+        elif el.get("type") == "course" and t.get("osm_id"):
+            counts[str(t["osm_id"])] = t
+    out = []
+    for osm_id in set(centers) | set(counts):
+        c = centers.get(osm_id, {})
+        t = counts.get(osm_id, {})
+        name = t.get("name") or c.get("name")
+        if not name:
             continue
-        refs = {r for r in t.get("hole_refs", "").split(";") if r.strip().isdigit()}
+        refs = {r for r in (t.get("hole_refs") or "").split(";") if r.strip().isdigit()}
         out.append({
-            "osm": f"{t.get('osm_type')}/{t.get('osm_id')}",
-            "name": t["name"],
-            "lat": float(t.get("lat") or 0), "lon": float(t.get("lon") or 0),
+            "osm": c.get("osm") or f"{t.get('osm_type') or 'way'}/{osm_id}",
+            "name": name,
+            "lat": float(c.get("lat") or 0), "lon": float(c.get("lon") or 0),
             "hole_lines": int(t.get("holes") or 0),
             "hole_refs": sorted(int(r) for r in refs),
             "greens": int(t.get("greens") or 0),
@@ -191,11 +208,13 @@ def emit(venue_id: str) -> str:
     if row is None or row["osm"] is None:
         raise SystemExit(f"{venue_id}: no OSM match")
     kind, osm_id = row["osm"]["osm"].split("/")
-    area_id = int(osm_id) + (2400000000 if kind == "way" else 3600000000)
+    # map_to_area in the same query. A precomputed area(id) is missing for
+    # many course ways, which used to emit no holes.
     data = overpass.run(f"""[out:json][timeout:120];
-area({area_id})->.a;
+{kind}({osm_id});
+map_to_area->.a;
 way["golf"="hole"](area.a);
-out geom;""")
+out geom;""", timeout=150)
     holes: dict[int, tuple[float, float, float, float]] = {}
     for el in data.get("elements", []):
         ref = el.get("tags", {}).get("ref", "")

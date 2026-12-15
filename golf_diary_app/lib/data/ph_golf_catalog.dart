@@ -375,6 +375,7 @@ class PhGolfCatalog {
       region: 'Central and Northern Luzon',
       holes: 18,
       totalPar: 71,
+      holePars: [5, 3, 4, 3, 4, 4, 4, 3, 4, 4, 4, 3, 4, 5, 3, 4, 5, 5],
     ),
     PhGolfCourse(
       name: 'Air Force City Golf Club',
@@ -408,6 +409,7 @@ class PhGolfCatalog {
       region: 'Central and Northern Luzon',
       holes: 18,
       totalPar: 72,
+      holePars: [4, 4, 3, 5, 4, 3, 4, 5, 4, 4, 3, 4, 4, 5, 4, 4, 3, 5],
     ),
     PhGolfCourse(
       name: 'Anvaya Cove Golf & Sports Club',

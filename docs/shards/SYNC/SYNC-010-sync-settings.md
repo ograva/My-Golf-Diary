@@ -6,7 +6,7 @@
 | **Module** | SYNC — Cloud sync |
 | **Story Ref** | SYNC-010 |
 | **Priority** | High |
-| **Status** | In Progress |
+| **Status** | Completed |
 | **Complexity** | M |
 | **Depends On** | SYNC-002, SYNC-005, MGDV-202 |
 
@@ -20,13 +20,13 @@ Settings opens from the avatar menu. It shows whether Firebase is configured, th
 - [x] `account-settings-sync-now` calls `runDiarySync`, including the signed-out and Firebase-down explanations.
 - [x] An unverified email account sees **Send verification email**. Google accounts do not see a password field.
 - [x] Skill tier stays editable only through `settings-golfer-profile-entry` and is not part of the Firebase profile.
-- [ ] Email accounts get **Change password** on this screen.
+- [x] Email accounts get **Change password** on this screen (re-enter current password, new password twice).
 
 ## Test coverage
 
 - [x] **Unit/widget:** `test/sync_account_shards_test.dart` group `SYNC-010` (status lines, Sync now key, golfer-profile key, verification button for an unverified email session, no password field for Google).
 - [ ] **Integration (if needed):** Not required until Change password writes through Firebase Auth.
-- [x] **Keys:** `account-settings-sync-now`, `settings-golfer-profile-entry` from `Wireframe_Settings.md`. Send verification email and Change password have no ValueKeys yet.
+- [x] **Keys:** `account-settings-sync-now`, `settings-golfer-profile-entry` from `Wireframe_Settings.md`. Change password: `account-settings-change-password`, fields `account-password-current` / `-new` / `-repeat`, save `account-password-save`. Send verification email has no key yet. Eunice: add these to `Wireframe_Settings.md`.
 
 ## Dev notes
 

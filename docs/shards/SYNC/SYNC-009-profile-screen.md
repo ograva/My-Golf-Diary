@@ -6,7 +6,7 @@
 | **Module** | SYNC — Cloud sync |
 | **Story Ref** | SYNC-009 |
 | **Priority** | High |
-| **Status** | In Progress |
+| **Status** | Completed |
 | **Complexity** | M |
 | **Depends On** | SYNC-005 |
 
@@ -19,13 +19,13 @@ Profile opens from the avatar menu. Signed in, it shows the display name, email,
 - [x] Signed-in profile shows display name or email and `Provider: Google` or `Provider: Email`.
 - [x] Signed-out profile explains the diary is on this device and offers Sign in.
 - [x] Sign out asks first. The confirm button is `account-profile-sign-out`. Confirm copy says the diary stays on this device.
-- [ ] Delete account is a second confirm. It deletes the Firebase user and that uid’s cloud docs only. Local SQLite is erased only after a further “Erase diary on this device” confirm.
+- [x] Delete account is a second confirm. It deletes the Firebase user and that uid’s cloud docs only. Local SQLite is erased only after a further “Erase diary on this device” confirm.
 
 ## Test coverage
 
 - [x] **Unit/widget:** `test/sync_account_shards_test.dart` group `SYNC-009` (signed-out copy, signed-in provider, confirm key, Cancel leaves the session). Confirm is not tapped through to `signOut` because that calls `GoogleSignIn` with no fake.
 - [ ] **Integration (if needed):** Delete account against a fake Auth user: cloud path removed, SQLite still readable until the second confirm.
-- [x] **Keys:** `account-profile-sign-out` from story SYNC-009 and `Wireframe_Settings.md` §4. Delete account has no key yet.
+- [x] **Keys:** `account-profile-sign-out` from story SYNC-009 and `Wireframe_Settings.md` §4. Delete account: `account-profile-delete`, then `account-profile-delete-confirm` / `account-profile-delete-cancel`; erase step `account-profile-erase-local` / `account-profile-keep-local`. Eunice: add these to `Wireframe_Settings.md`.
 
 ## Dev notes
 

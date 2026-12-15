@@ -12,9 +12,10 @@ import requests
 CACHE_DIR = Path(__file__).resolve().parent / ".cache"
 USER_AGENT = "MyGolfDiary-map-pack/0.1 (+https://github.com/ograva/My-Golf-Diary)"
 ENDPOINTS = [
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    # VK Maps (maps.mail.ru now times out). Private.coffee is the former kumi host.
+    "https://maps.vk.com/osm/tools/overpass/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
     "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
 ]
 
 
@@ -35,7 +36,7 @@ def golf_features_query(bbox: tuple[float, float, float, float]) -> str:
 out geom;"""
 
 
-def run(query: str, *, use_cache: bool = True, attempts: int = 4) -> dict:
+def run(query: str, *, use_cache: bool = True, attempts: int = 4, timeout: int = 180) -> dict:
     CACHE_DIR.mkdir(exist_ok=True)
     key = hashlib.sha1(query.encode()).hexdigest()[:16]
     cached = CACHE_DIR / f"{key}.json"
@@ -50,13 +51,17 @@ def run(query: str, *, use_cache: bool = True, attempts: int = 4) -> dict:
                     url,
                     data={"data": query},
                     headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
-                    timeout=180,
+                    timeout=timeout,
                 )
                 if resp.status_code == 200 and resp.text.lstrip().startswith("{"):
                     data = resp.json()
-                    cached.write_text(json.dumps(data))
-                    return data
-                last_error = RuntimeError(f"{url}: HTTP {resp.status_code}")
+                    if isinstance(data, dict) and "elements" in data:
+                        cached.write_text(json.dumps(data))
+                        return data
+                    message = data.get("error", "no elements") if isinstance(data, dict) else "bad json"
+                    last_error = RuntimeError(f"{url}: {message}")
+                else:
+                    last_error = RuntimeError(f"{url}: HTTP {resp.status_code}")
             except requests.RequestException as exc:
                 last_error = exc
         time.sleep(4 * 2**attempt)

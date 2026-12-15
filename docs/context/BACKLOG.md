@@ -19,14 +19,14 @@ Every file under `docs/stories/` except `README.md` (54 stories).
 | CRSE-003 | [CRSE-035](../shards/CRSE/CRSE-035-compact-on-course-layout.md), [CRSE-036](../shards/CRSE/CRSE-036-fwy-map-background-shell.md) | Completed |
 | CRSE-004 | [CRSE-036](../shards/CRSE/CRSE-036-fwy-map-background-shell.md) | Completed |
 | CRSE-005 | [CRSE-021](../shards/CRSE/CRSE-021-live-yards-to-pin.md) | Completed |
-| CRSE-006 | [CRSE-036](../shards/CRSE/CRSE-036-fwy-map-background-shell.md), [CRSE-041](../shards/CRSE/CRSE-041-map-pack-pipeline.md) | Completed / In Progress |
+| CRSE-006 | [CRSE-036](../shards/CRSE/CRSE-036-fwy-map-background-shell.md), [CRSE-041](../shards/CRSE/CRSE-041-map-pack-pipeline.md) | Completed |
 | CRSE-007 | [CRSE-031](../shards/CRSE/CRSE-031-simulator-post-shot-logging.md), [CRSE-035](../shards/CRSE/CRSE-035-compact-on-course-layout.md) | Completed |
 | CRSE-008 | [CRSE-032](../shards/CRSE/CRSE-032-course-plan-aim-record.md) | Completed |
 | CRSE-009 | [CRSE-033](../shards/CRSE/CRSE-033-map-satellite-hud-markers.md), [CRSE-036](../shards/CRSE/CRSE-036-fwy-map-background-shell.md) | Completed |
 | CRSE-011 | [CRSE-034](../shards/CRSE/CRSE-034-unmapped-tabular-map-fallback.md), [CRSE-036](../shards/CRSE/CRSE-036-fwy-map-background-shell.md) | Completed |
 | CRSE-035 | [CRSE-035](../shards/CRSE/CRSE-035-compact-on-course-layout.md) | Completed |
 | CRSE-036 | [CRSE-036](../shards/CRSE/CRSE-036-fwy-map-background-shell.md) | Completed |
-| CRSE-041 | [CRSE-041](../shards/CRSE/CRSE-041-map-pack-pipeline.md) | In Progress |
+| CRSE-041 | [CRSE-041](../shards/CRSE/CRSE-041-map-pack-pipeline.md) | Completed |
 | MGDV-201 | [MGDV-201](../shards/MGDV/MGDV-201-onboarding-starter-wizard.md) | Completed |
 | MGDV-202 | [MGDV-202](../shards/MGDV/MGDV-202-golfer-profile-skill-tier.md) | Completed |
 | MGDV-203 | [MGDV-203](../shards/MGDV/MGDV-203-range-bag-progressive-disclosure.md) | Completed |
@@ -61,10 +61,10 @@ Every file under `docs/stories/` except `README.md` (54 stories).
 | SYNC-004 | [SYNC-004](../shards/SYNC/SYNC-004-lww-merge.md) | Completed |
 | SYNC-005 | [SYNC-005](../shards/SYNC/SYNC-005-account-avatar-auth.md) | Completed |
 | SYNC-006 | [SYNC-005](../shards/SYNC/SYNC-005-account-avatar-auth.md) | Completed |
-| SYNC-007 | [SYNC-007](../shards/SYNC/SYNC-007-multi-device-retrieve.md) | Not Started |
-| SYNC-008 | [SYNC-008](../shards/SYNC/SYNC-008-account-linking.md) | In Progress |
-| SYNC-009 | [SYNC-009](../shards/SYNC/SYNC-009-profile-screen.md) | In Progress |
-| SYNC-010 | [SYNC-010](../shards/SYNC/SYNC-010-sync-settings.md) | In Progress |
+| SYNC-007 | [SYNC-007](../shards/SYNC/SYNC-007-multi-device-retrieve.md) | Completed |
+| SYNC-008 | [SYNC-008](../shards/SYNC/SYNC-008-account-linking.md) | Completed |
+| SYNC-009 | [SYNC-009](../shards/SYNC/SYNC-009-profile-screen.md) | Completed |
+| SYNC-010 | [SYNC-010](../shards/SYNC/SYNC-010-sync-settings.md) | Completed |
 
 Historical shards that still name those stories: [BAG-010](../shards/BAG/BAG-010-glance-cards.md) (superseded by MGDV-203), [CRSE-010](../shards/CRSE/CRSE-010-on-course-hud.md) (superseded by CRSE-035 / CRSE-036), [CRSE-020](../shards/CRSE/CRSE-020-hole-coordinate-catalog.md) (CRSE-005 / CRSE-006 catalog), [CRSE-022](../shards/CRSE/CRSE-022-hole-map-view.md) (superseded by CRSE-036 / CRSE-041), [CRSE-030](../shards/CRSE/CRSE-030-epic-on-course-dual-mode.md) (epic, completed), [RNGE-023](../shards/RNGE/RNGE-023-diary-history-ceiling.md) and [RNGE-024](../shards/RNGE/RNGE-024-evaluation-log.md) (RNGE-004), [MGDV-301](../shards/MGDV/MGDV-301-putting-approach-drills.md) (RNGE-003 putting drills).
 
@@ -97,7 +97,7 @@ Ship order: **MGDV-2** first (done), then **MGDV-3** / **MGDV-4** / **MGDV-5**. 
 | CRSE-034 | Unmapped scoring fallback | CRSE | High | Completed | M | CRSE-011 | [CRSE-034](../shards/CRSE/CRSE-034-unmapped-tabular-map-fallback.md) |
 | CRSE-035 | SIM compact layout | CRSE | High | Completed | L | CRSE-001, CRSE-002, CRSE-003, CRSE-007, CRSE-008, CRSE-035 | [CRSE-035](../shards/CRSE/CRSE-035-compact-on-course-layout.md) |
 | CRSE-036 | FWY map-background shell | CRSE | High | Completed | L | CRSE-001–004, CRSE-006, CRSE-009, CRSE-011, CRSE-036 | [CRSE-036](../shards/CRSE/CRSE-036-fwy-map-background-shell.md) |
-| CRSE-041 | OSM map pack pipeline | CRSE | Medium | In Progress | M | CRSE-006, CRSE-009, CRSE-041 | [CRSE-041](../shards/CRSE/CRSE-041-map-pack-pipeline.md) |
+| CRSE-041 | OSM map pack pipeline | CRSE | Medium | Completed | M | CRSE-006, CRSE-009, CRSE-041 | [CRSE-041](../shards/CRSE/CRSE-041-map-pack-pipeline.md) |
 | CRSE-042 | Round Out/In and hole score chip | CRSE | High | Completed | S | CRSE-001, CRSE-004 | [CRSE-042](../shards/CRSE/CRSE-042-round-split-hole-score.md) |
 | CRSE-043 | Stroke track and read-only finished holes | CRSE | High | Completed | M | CRSE-004, CRSE-006, CRSE-009 | [CRSE-043](../shards/CRSE/CRSE-043-stroke-track-review.md) |
 | CRSE-044 | Finish / Gimme at the set position; Pickup rename | CRSE | High | Completed | M | CRSE-004, CRSE-003 | [CRSE-044](../shards/CRSE/CRSE-044-finish-gimme-at-position.md) |
@@ -139,18 +139,14 @@ Ship order: **MGDV-2** first (done), then **MGDV-3** / **MGDV-4** / **MGDV-5**. 
 | SYNC-003 | Anonymous identity | SYNC | High | Completed | S | SYNC-003 | [SYNC-003](../shards/SYNC/SYNC-003-anonymous-identity.md) |
 | SYNC-004 | Last-write-wins merge | SYNC | High | Completed | M | SYNC-004 | [SYNC-004](../shards/SYNC/SYNC-004-lww-merge.md) |
 | SYNC-005 | Account avatar and sign-in | SYNC | High | Completed | L | SYNC-005, SYNC-006 | [SYNC-005](../shards/SYNC/SYNC-005-account-avatar-auth.md) |
-| SYNC-007 | Multi-device retrieve | SYNC | High | Not Started | L | SYNC-007 | [SYNC-007](../shards/SYNC/SYNC-007-multi-device-retrieve.md) |
-| SYNC-008 | Link anonymous data | SYNC | High | In Progress | L | SYNC-008 | [SYNC-008](../shards/SYNC/SYNC-008-account-linking.md) |
-| SYNC-009 | Account profile | SYNC | High | In Progress | M | SYNC-009 | [SYNC-009](../shards/SYNC/SYNC-009-profile-screen.md) |
-| SYNC-010 | Sync settings | SYNC | High | In Progress | M | SYNC-010 | [SYNC-010](../shards/SYNC/SYNC-010-sync-settings.md) |
+| SYNC-007 | Multi-device retrieve | SYNC | High | Completed | L | SYNC-007 | [SYNC-007](../shards/SYNC/SYNC-007-multi-device-retrieve.md) |
+| SYNC-008 | Link anonymous data | SYNC | High | Completed | L | SYNC-008 | [SYNC-008](../shards/SYNC/SYNC-008-account-linking.md) |
+| SYNC-009 | Account profile | SYNC | High | Completed | M | SYNC-009 | [SYNC-009](../shards/SYNC/SYNC-009-profile-screen.md) |
+| SYNC-010 | Sync settings | SYNC | High | Completed | M | SYNC-010 | [SYNC-010](../shards/SYNC/SYNC-010-sync-settings.md) |
 
 ## Open work
 
-- **SYNC-007** — add `golf_rounds`, `practice_drills`, `range_sessions`, and swing-diary tables to `kSyncTables`. `golfer_profile` stays local. Snackbar should count replaced rows.
-- **SYNC-008** — real upload-then-download, and **Replace this device with the account** with a second confirm. Cancel already leaves SQLite alone.
-- **SYNC-009** — delete Firebase user and `users/{uid}` only, then an optional erase of this device.
-- **SYNC-010** — Change password for email accounts. Verification email and Sync now already ship.
-- **CRSE-041** — pipeline and client cache are in the tree. Pack catalog coverage (owner upload for the remaining PH courses) is still open.
+- **CRSE-041 data upkeep** — all 17 course packs are live (`v1`). Owner: trace missing features in OSM for Wack Wack West/East, Cebu CC, Ayala Greenfield, then rebuild as `v2`; check 14 holes whose catalog par contradicts the surveyed length (Sherwood Hills, Villamor, Eagle Ridge, Camp Aguinaldo, Intramuros). List in the CRSE-041 shard § Pack status.
 - **RNGE-004** — 250k-token compaction in production prompts stays a known partial inside completed RNGE-023. No new shard.
 - **MGDV-501** — v1 pairing is completed. Remaining trust work moves to **MGDV-6-015** (player picker hardening, dispute, rules, redeem).
 - **MGDV-6 (pilot)** — Architecture **§5.0.2** + Eunice wireframes + Quinn [`TEST_PLAN_MGDV-6-pilot.md`](../testing/TEST_PLAN_MGDV-6-pilot.md) ready. **Athena:** implement **010 → 015** (docs-only handoff complete; no test `.dart` files yet).

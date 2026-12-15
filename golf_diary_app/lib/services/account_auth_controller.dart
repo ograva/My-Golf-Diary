@@ -9,6 +9,7 @@ import 'account_link_conflict.dart';
 import 'account_session.dart';
 import 'auth_session_binder.dart';
 import 'cloud_sync_service.dart';
+import 'diary_remote.dart';
 import 'local_database_service.dart';
 import 'remote_diary_state.dart';
 import 'sync_identity.dart';
@@ -502,6 +503,58 @@ class AccountAuthController extends ChangeNotifier {
     if (auth == null) return 'Firebase is not configured.';
     try {
       await auth.sendPasswordResetEmail(email: email.trim());
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return _messageForAuthError(e);
+    }
+  }
+
+  /// SYNC-009: deletes `users/{uid}` in Firestore, then the Firebase user.
+  /// The diary on this device is not touched. Returns an error message, or null.
+  Future<String?> deleteAccount({DiaryRemote? remote}) async {
+    final auth = _firebaseAuth;
+    if (auth == null) return 'Firebase is not configured.';
+    final user = auth.currentUser;
+    if (user == null || user.isAnonymous) return 'Sign in first.';
+    try {
+      // Fails early when Firebase wants a fresh sign-in, before any data goes.
+      await user.getIdToken(true);
+      await CloudSyncService(userId: user.uid, remote: remote)
+          .deleteCloudDiary();
+    } catch (_) {
+      return 'Could not delete the cloud diary. Nothing was deleted. Try again.';
+    }
+    try {
+      await user.delete();
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'requires-recent-login') {
+        return 'Your cloud diary was deleted. To delete the account too, '
+            'sign out, sign in again, and repeat Delete account.';
+      }
+      return _messageForAuthError(e);
+    }
+    await signOut();
+    return null;
+  }
+
+  /// SYNC-010: email accounts re-enter the current password, then set a new one.
+  Future<String?> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final auth = _firebaseAuth;
+    if (auth == null) return 'Firebase is not configured.';
+    final user = auth.currentUser;
+    final email = user?.email;
+    if (user == null || email == null) return 'Sign in first.';
+    if (newPassword.length < 6) {
+      return 'Password is too weak (use at least 6 characters).';
+    }
+    try {
+      await user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(email: email, password: currentPassword),
+      );
+      await user.updatePassword(newPassword);
       return null;
     } on FirebaseAuthException catch (e) {
       return _messageForAuthError(e);

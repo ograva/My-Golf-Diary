@@ -23,6 +23,15 @@ python build_pack.py ph-crse-villamor ph-crse-cebu-cc --version 2
 
 `build_pack.py` writes `out/<courseId>/manifest.json`, `out/<courseId>/hole_<n>.png`, and `out/index.json`. With `--preview-dir`, it also writes annotated review images (one per hole, plus a contact sheet). The previews are for review only and are not part of the pack.
 
+## Find more courses
+
+```bash
+python discover.py                        # scan venues without coordinates; writes out/discover/scan.md
+python discover.py --emit ph-crse-alabang-cc   # tee/green from OSM hole lines (Dart + markdown)
+```
+
+One Overpass query lists every `leisure=golf_course` in the Philippines with its mapped golf features and matches them by name to the venues in `PH_Golf_Venues.md` that have no surveyed coordinates. Grades: **Ready** (a `golf=hole` line with `ref` for every hole), **Ready (thin outlines)**, **Complex** (one OSM course holds several catalog courses; pick holes by hand), **Partial**, **Outlines only**, **Boundary only**, **Not in OSM**. For a Ready course, review the `--emit` output, add it to `ph_golf_hole_coords.dart` and `PH_Golf_Course_Hole_Coordinates.md`, then `build_pack.py` and upload as usual.
+
 ## Upload (owner, admin credentials)
 
 ```bash

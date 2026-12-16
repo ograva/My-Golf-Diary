@@ -4,13 +4,15 @@
 
 | Version | Status | Date | Owner |
 | :--- | :--- | :--- | :--- |
-| 1.13 | Approved (shipped UX catch-up) | 2026-11-23 | Jason (PM cohort) |
+| 1.14 | Draft (A1/A2 stories; pending Watson alignment) | 2026-12-12 | Jason (PM cohort) |
 | 1.12 | Approved (MGDV-6 epic) | 2026-11-23 | Jason (PM cohort) |
 | 1.11 | Approved (diary thread) | 2026-11-20 | Jason (PM cohort) |
 | 1.9 | Approved (shipped-features audit) | 2026-11-20 | Jason (PM cohort) |
 | 1.8 | Approved (On Course dual-mode) | 2026-11-19 | Jason (PM cohort) |
 | 1.7 | Approved | 2026-11-15 | Jason (PM cohort) |
 | 1.6 | Approved (V2 epics additive) | 2026-11-15 | Jason (PM cohort) |
+
+**PRD revision note (1.14):** Adds epic **MGDV-8 — Know & fix your game** (Roadmap V2 completion **A1** and **A2**): round stats, quick stat entry on the Scorecard, trends, on-course vs range carry, simulator separation, where strokes are lost, score goals, drill suggestions, round review in the diary, and a pre-round plan. Stories **MGDV-801…805** (A1) and **MGDV-811…815** (A2) under [`docs/stories/MGDV/`](../stories/MGDV/). Open questions for Watson are in §7.
 
 **PRD revision note (1.13):** Documents **recent shipped UX** not yet in 1.9–1.11: **`MGDV-206`** header book icon (no On Course edge swipe); **`RNGE-004`** composer pinned at bottom of `SwingDiarySheet`, multiline wrap (`minLines` 1 / `maxLines` 6), send spinner (`diary-send-busy`), primary model path via **Send** only (no **Feedback**, **Save note on this device**, or **Summarize today** in the main sheet); **`RNGE-001`** tap **`range-shot-total`** cycles ball budget **10 → 3 → 5 → 10**; **`PWA-002`** precached install shell + optional Firebase startup timeout (see shard [`PWA-002`](../shards/PWA/PWA-002-offline-precache-shell.md)); **MGDV-601** cross-ref if reading an older 1.12 export only. Watson: align Architecture §5.7 diary UI and remove `diary-feedback-btn` / edge-swipe references.
 
@@ -68,6 +70,7 @@ Rory, Riley, and Blake all keep one diary if they switch phones or open the PWA.
 | **MGDV-5** | Caddy **QR** PWA pairing; per-stroke sync to golfer diary | [`MGDV-501`](../stories/MGDV/MGDV-501-caddy-pairing.md) *(v1 shipped; flight hole-score extensions in MGDV-6)* |
 | **MGDV-6** | **Philippine formats**, attestation, **flight** sync, **pilot club tournament** | §3 **MGDV-6** stories; [`MGDV-601`](../shards/MGDV/MGDV-601-scoring-formats.md) *(shipped)*; MGDV-602+ planned |
 | **MGDV-7** | Range **Swing check** (gallery clip, one diary cue). The barefoot / no-glove tab is canceled | Shipped as [RNGE-027](../stories/RNGE/RNGE-027-swing-check.md). Not a fifth tab |
+| **MGDV-8** | **Know & fix your game** (Roadmap A1 + A2): fairways, greens in regulation, putts, up-and-down and penalties per round and over time; on-course vs range carry; simulator rounds kept apart; where strokes are lost; break-100/90/80 goals; Range drill suggestions; round review in the diary; pre-round plan | §3 **MGDV-8** below; stories MGDV-801…805, MGDV-811…815 *(planned)* |
 
 **MGDV-2-001 — Onboarding & skill tier** *(shipped)*  
 As **any new golfer**, I want a **short wizard** that records my experience and **skill tier** so the app shows **simpler yardages and friendlier copy** by default.  
@@ -84,6 +87,32 @@ As **Riley/Rory**, I want **one diary thread** reachable from Range, On Course, 
 **MGDV-206 — Header action consolidation** *(shipped)*  
 As **any golfer**, I want **one AppBar cluster** so **diary and caddy are easy to find without crowding the map rail**.  
 **AC:** (1) All tabs use `SharedHeaderActions`; `AccountAvatarAppBarMenu` only for Login/Sync/Profile/Settings. (2) Caddy invite (`on-course-invite-caddy`, `scorecard-invite-caddy`) only when `roundId != null`; hidden on Bag/Range. (3) Skill tier: beginner → single play overflow; amateur → pinned diary, caddy in overflow when round active; seasoned pro → pinned diary + caddy when round active. (4) Diary keys unchanged per shard [`MGDV-206`](../shards/MGDV/MGDV-206-header-action-consolidation.md).
+
+### MGDV-8 — Know & fix your game (V2 completion A1 + A2)
+
+**Overview:** Today a round records strokes, but the golfer never sees what the strokes say. **A1** turns rounds into the five stats golfers use (fairways hit, greens in regulation, putts, up-and-down, penalties), keeps simulator rounds apart, and compares on-course carry with Range carry per club. **A2** closes the loop: it shows where strokes are lost against the golfer's own goal (break 100, 90 or 80), suggests drills from the Range catalog, and writes a short round review into the diary. Everything is computed on the device from `round_scores` and `shots` and works offline. No fifth tab: stats open from the Scorecard. Triggered diary entries never call the model (RNGE-004 policy). The existing attested-PDF stats (`attest_stroke_stats.dart`, MGDV-6-016) are the starting definitions.
+
+**Stat definitions (all stories):** **Fairway hit**: par 4 and 5 only; the second stroke is played from the fairway lie, or the golfer marked *Hit*. **Green in regulation**: on the green in par − 2 strokes or fewer (strokes before the first putt ≤ par − 2). **Putts**: strokes from the green lie or with the putter. **Up-and-down**: missed the green in regulation, then holed out in two or fewer from off the green. **Penalties**: `round_scores.penalties`. Conceded holes count for score, not for putts or up-and-down.
+
+**MGDV-801 — Round stats summary** — As **Rory**, I want **my fairways, greens, putts, up-and-downs and penalties after a round** so **I know how I actually played**. **AC:** (1) A finished round shows a stats card from the Scorecard (`scorecard-round-stats-btn` → `round-stats-card`). (2) Each stat shows made/of and a percentage (FIR x/14 for 18 holes of par 4–5). (3) Holes with no tracked strokes and no quick entry count as *not recorded*, and the card says how many. (4) Simulator rounds show *Simulator* and are labelled, never mixed silently (MGDV-805). (5) Works offline, from local SQLite only.
+
+**MGDV-802 — Quick stat entry on the Scorecard** — As **Blake**, who scores on paper-style cards, I want **to tap fairway and putts per hole** so **I get stats without GPS shot tracking**. **AC:** (1) Hole editor adds *Fairway*: Hit / Left / Right / Short (par 4–5 only) and *Putts* (0–6). (2) Greens in regulation is derived from strokes and putts, never typed. (3) When GPS shots exist for the hole, they win and the quick fields are read-only with a note. (4) Fields are optional; empty means *not recorded*. (5) Values sync with `round_scores`.
+
+**MGDV-803 — Stats over time** — As **Rory**, I want **my stats over my last 5, 10 or 20 rounds** so **I see if I am improving**. **AC:** (1) *My game* screen (`my-game-screen`) from the Scorecard header shows each stat's average for the chosen window (`my-game-window` 5/10/20). (2) Per-stat trend: last window vs the one before. (3) Filter by course; 9-hole rounds count per 18 holes. (4) Simulator rounds are excluded unless the golfer turns them on (`my-game-include-sim`). (5) Fewer than 3 finished rounds shows an empty state that says how many more are needed.
+
+**MGDV-804 — On-course vs Range carry per club** — As **Riley**, I want **to see how far each club goes on the course vs at the range** so **I club up or down with confidence**. **AC:** (1) My Bag club detail shows *Range avg* and *Course avg* side by side with sample counts. (2) Course carry uses measured GPS segments only (5–400 yds, as in MGDV-6-016); putts and penalty strokes excluded. (3) A gap over 10% is highlighted with plain copy (*You hit 7-iron 12 yds shorter on the course*). (4) Fewer than 5 course shots for a club shows *Not enough course shots yet*. (5) Simulator carry is shown separately, never blended.
+
+**MGDV-805 — Simulator rounds kept apart** — As **Rory**, who plays at sim bays in Makati, I want **simulator rounds labelled and kept out of my course stats** so **my real numbers stay honest**. **AC:** (1) A round started in SIM mode stores its mode on `golf_rounds`; older rounds are inferred (all shots typed-yardage with no GPS → simulator). (2) Round lists show a *SIM* badge. (3) Stats, trends, goals and the unofficial handicap estimate exclude simulator rounds by default. (4) A simulator-only stats view is available. (5) Mode syncs with the round.
+
+**MGDV-811 — Where I lose strokes** — As **Rory**, I want **to see which part of my game costs the most strokes** so **I know what to practise**. **AC:** (1) *My game* shows strokes lost per round in four areas: Off the tee, Approach, Short game, Putting, plus Penalties. (2) The comparison is the golfer's goal benchmark (MGDV-812), from a published table in the shard, not tour data. (3) The biggest leak is highlighted with one sentence (*Putting costs you about 4 strokes a round against your break-90 goal*). (4) Needs at least 3 rounds with stats; otherwise the empty state from MGDV-803. (5) Each area links to drill suggestions (MGDV-813).
+
+**MGDV-812 — Score goal: break 100, 90 or 80** — As **Blake**, I want **to set a goal like breaking 90** so **the app tells me what that takes**. **AC:** (1) Goal picker in *My game* (`my-game-goal`): break 100 / 90 / 80 / none; default from skill tier, stored in `golfer_profile` (local). (2) Shows the benchmark for the goal (for example break 90: about 5 greens, 7 fairways, 34 putts, 1–2 penalties) next to the golfer's averages. (3) Progress shows rounds under the goal score in the window. (4) Changing goal updates MGDV-811 immediately. (5) Copy never calls this a handicap.
+
+**MGDV-813 — Drill suggestions from my rounds** — As **Riley**, I want **the app to suggest Range drills for my biggest leak** so **my practice fixes what costs me on the course**. **AC:** (1) Each leak area maps to drill categories: Off the tee → *Driver & Tee Box*, *Shot Shaping & Start Line*; Approach → *Ball Striking & Low Point*, *Distance Wedges*; Short game → *Distance Wedges*; Putting → *Putting*. (2) *My game* shows up to 3 drills for the top leak (`my-game-drill-{id}`); deleted drills are never suggested; custom drills in those categories are. (3) Tapping a drill opens Range with it selected (RNGE-003 flow). (4) The next saved range block with that drill is noted in the diary as *practice for: Putting*. (5) Works offline.
+
+**MGDV-814 — Round review in the diary** — As **Rory**, I want **a short review in my diary after each round** so **my diary connects course and range**. **AC:** (1) Finishing a course round writes one diary context note with score vs goal, the five stats, the top leak, and suggested drill titles. (2) No model call; the golfer can ask the coach with Send (RNGE-004). (3) Not written for simulator rounds unless the golfer asks from the round card. (4) Editing the round later does not write a second note. (5) The coach prompt context includes the latest stats summary, so composer answers can cite it.
+
+**MGDV-815 — Pre-round plan from my bag** *(lower priority)* — As **Rory**, I want **a simple plan for each hole of a known course** so **I pick the club that keeps me in play**. **AC:** (1) For catalog courses with coordinates, a plan view lists each hole's par, length and a suggested tee club from My Bag average carry, leaving a full-swing approach. (2) Holes with map-pack hazards prefer a club that stays short of them (CRSE-041 markers). (3) The golfer can change the club per hole; the plan saves per round. (4) On Course shows the planned club as the default club for the tee shot. (5) No plan without bag averages: the view says which clubs need Range data.
 
 **PWA-002 — Offline precache shell** *(shipped)*  
 As **Blake**, I want **the installed PWA to open from cache** so **slow Firebase does not block the first screen**.  
@@ -405,6 +434,9 @@ As **Blake**, I want **settings beside sync** so I can **see whether the cloud h
 | Wording guardrails so unofficial handicap and event standings are never confused with NGAP | Jason |
 | Whether `golf_rounds` format/attestation columns join `syncFull` at enrollment (`SYNC-007`) | Watson |
 | Gscore / club POS boundary for Intramuros pilot — manual committee workflow vs API | Mary + Jason |
+| **MGDV-8:** new `round_scores` columns for quick entry (`fairway_result`, `putts`) and `golf_rounds.play_mode` (`course` / `simulator`); migration and sync columns | Watson |
+| **MGDV-8:** benchmark table per goal (break 100 / 90 / 80) for strokes lost; source and wording | Jason + Watson |
+| **MGDV-8:** where *My game* lives (Scorecard header vs Bag) and whether beginner tier sees it in overflow | Eunice |
 
 **Dependencies:**
 - Firebase project `novusinc-8df79`, Firestore database `my-golf-diary`, Anonymous Auth enabled, and `firestore.rules` deployed to that database. `initializeFirebase` in `main.dart`.
@@ -451,3 +483,4 @@ Interim: **5+ interviews** on “log at cart/bag” and “card matches round.�
 | 1.11 | 2026-11-20 | **Diary thread (`RNGE-004`):** one ongoing personal log and AI sounding board. Triggered entries on each range club block and when a FWY or SIM round is finished or left, with no model call. **Feedback** and typed notes use the existing coach prompt with diary entries as context, and the reply is saved in the same thread. `RNGE-005` compile does not start evaluation |
 | 1.12 | 2026-11-23 | **MGDV-6 epic:** Philippine format table; shipped **MGDV-601** story; planned **MGDV-6-010…015** (Intramuros pilot enrollment, event rules, event leaderboard, committee attestation, post-tournament diary, caddy hardening); SCOR overview and journey updated; §6 carve-outs for flight sync and unofficial handicap |
 | 1.13 | 2026-11-23 | **Shipped UX catch-up:** **MGDV-206** header policy; **RNGE-004** bottom composer + send busy; **RNGE-001** shot-total cycle; **PWA-002** precache shell; diary entry via book icon only; mark **RNGE-004** / **MGDV-2-003** shipped |
+| 1.14 | 2026-12-12 | **MGDV-8 (A1/A2):** round stats, quick entry, trends, course vs range carry, simulator separation, strokes lost, goals, drill suggestions, round review, pre-round plan. Draft pending Watson |

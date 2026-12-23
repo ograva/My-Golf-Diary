@@ -107,16 +107,22 @@ def _venue_ids() -> dict[str, str]:
 
 
 def _hole_pars() -> dict[str, list[int]]:
+    """Read hole cards from each PhGolfCourse block.
+
+    Courses without a published card omit `holePars`. Matching `name` to the
+    next `holePars` in the file would steal the following course's card and
+    then drop that match, which left Cebu Country Club and Veterans without
+    catalog pars.
+    """
     src = CATALOG_DART.read_text(encoding="utf-8")
     pars: dict[str, list[int]] = {}
     for m in re.finditer(
-        r"name:\s*'([^']+)'.*?holePars:\s*\[([0-9,\s]+)\]", src, flags=re.S
+        r"PhGolfCourse\(\s*name:\s*'([^']+)'(.*?)\)\s*,", src, flags=re.S
     ):
-        block_name = m.group(1)
-        # Guard against a regex match spanning into the next course entry.
-        if "PhGolfCourse(" in src[m.start() : m.end()]:
+        hm = re.search(r"holePars:\s*\[([0-9,\s]+)\]", m.group(2))
+        if not hm:
             continue
-        pars[block_name] = [int(x) for x in m.group(2).replace(" ", "").split(",") if x]
+        pars[m.group(1)] = [int(x) for x in hm.group(1).replace(" ", "").split(",") if x]
     return pars
 
 

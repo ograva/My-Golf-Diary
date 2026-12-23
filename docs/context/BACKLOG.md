@@ -146,7 +146,7 @@ Ship order: **MGDV-2** first (done), then **MGDV-3** / **MGDV-4** / **MGDV-5**. 
 
 ## Open work
 
-- **CRSE-041 data upkeep** — all 17 course packs are live (`v1`). Owner: trace missing features in OSM for Wack Wack West/East, Cebu CC, Ayala Greenfield, then rebuild as `v2`; check 14 holes whose catalog par contradicts the surveyed length (Sherwood Hills, Villamor, Eagle Ridge, Camp Aguinaldo, Intramuros). List in the CRSE-041 shard § Pack status.
+- **CRSE-041 data upkeep** — all 17 course packs are live (`v1`). Catalog parser fix for Cebu and Veterans is open in [PR 135](https://github.com/ograva/My-Golf-Diary/pull/135) and is not merged. Revision-5 spike rebuilt Club Intramuros and Cebu Country Club only; those packs were not uploaded, and the other 15 courses were not rebuilt. Owner: land the parser fix; judge the spike look; trace missing features in OSM for Wack Wack West/East, Cebu CC, Ayala Greenfield, then rebuild as `v2`; check 14 holes whose catalog par contradicts the surveyed length (Sherwood Hills, Villamor, Eagle Ridge, Camp Aguinaldo, Intramuros). List in the CRSE-041 shard § Pack status and § Revision-5 spike.
 - **RNGE-004** — 250k-token compaction in production prompts stays a known partial inside completed RNGE-023. No new shard.
 - **MGDV-501** — v1 pairing is completed. Remaining trust work moves to **MGDV-6-015** (player picker hardening, dispute, rules, redeem).
 - **MGDV-6 (pilot)** — Architecture **§5.0.2** + Eunice wireframes + Quinn [`TEST_PLAN_MGDV-6-pilot.md`](../testing/TEST_PLAN_MGDV-6-pilot.md) ready. **Athena:** implement **010 → 015** (docs-only handoff complete; no test `.dart` files yet).
